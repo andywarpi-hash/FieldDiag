@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FieldDiag — Diagnóstico de Campo en Sitio</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@200;300;400;500;600;700;800;900&family=Roboto+Mono:wght@300;400;500;600;700&family=Black+Ops+One&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#040608;--p1:#070b10;--p2:#0b1018;--p3:#101720;--p4:#151e28;
+  --steel:#1c2835;--steel2:#253342;--steel3:#2e3e50;
+  --amber:#ffb300;--amber2:#ffd54f;--amber3:#fff3cd;
+  --cyan:#00bcd4;--cyan2:#4dd0e1;--cyan3:#b2ebf2;
+  --green:#43a047;--green2:#66bb6a;--green3:#c8e6c9;
+  --red:#e53935;--red2:#ef5350;--red3:#ffcdd2;
+  --orange:#f4511e;--orange2:#ff7043;
+  --blue:#1976d2;--blue2:#42a5f5;
+  --purple:#7b1fa2;--purple2:#ba68c8;
+  --text:#c8d8e8;--muted:#3a4e62;--dim:#1a2535;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--void);color:var(--text);
+  font-family:'Exo 2',sans-serif;min-height:100vh;overflow-x:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 80% 40% at 0% 0%,rgba(255,179,0,.04) 0%,transparent 55%),
+    radial-gradient(ellipse 60% 50% at 100% 100%,rgba(0,188,212,.03) 0%,transparent 55%),
+    repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(28,40,53,.3) 40px),
+    repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(28,40,53,.15) 40px);
+}
+::-webkit-scrollbar{width:4px;background:var(--void);}
+::-webkit-scrollbar-thumb{background:var(--steel2);}
+ 
+/* ── HEADER ──────────────────────────────────────────────────────────────── */
+header{
+  position:relative;z-index:20;
+  height:58px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 2rem;
+  background:linear-gradient(90deg,rgba(255,179,0,.06) 0%,rgba(0,0,0,0) 35%,rgba(0,0,0,0) 65%,rgba(0,188,212,.04) 100%);
+  border-bottom:1px solid var(--steel);
+}
+header::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--amber),var(--cyan),var(--amber),transparent);
+  opacity:.35;
+}
+.hlogo{display:flex;align-items:center;gap:12px;}
+.hlogo-mark{
+  width:36px;height:36px;background:linear-gradient(135deg,var(--amber),#ff6f00);
+  clip-path:polygon(0 0,100% 0,100% 75%,50% 100%,0 75%);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Black Ops One',cursive;font-size:13px;color:var(--void);
+}
+.hlogo-name{
+  font-family:'Black Ops One',cursive;font-size:1.3rem;letter-spacing:3px;
+  background:linear-gradient(135deg,var(--amber),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hlogo-sub{font-family:'Roboto Mono',monospace;font-size:.5rem;letter-spacing:2px;color:var(--muted);display:block;margin-top:1px;}
+.hright{display:flex;align-items:center;gap:1.2rem;}
+.hbadge{font-family:'Roboto Mono',monospace;font-size:.5rem;letter-spacing:2px;padding:3px 9px;border:1px solid;text-transform:uppercase;}
+.hb-a{color:var(--amber);border-color:rgba(255,179,0,.3);}
+.hb-c{color:var(--cyan);border-color:rgba(0,188,212,.3);}
+.hb-g{color:var(--green);border-color:rgba(67,160,71,.3);}
+.hclock{font-family:'Roboto Mono',monospace;font-size:.75rem;letter-spacing:2px;color:var(--muted);}
+ 
+/* ── MAIN ──────────────────────────────────────────────────────────────── */
+main{position:relative;z-index:1;max-width:1520px;margin:0 auto;padding:2rem;}
+ 
+/* ── EQUIP SELECTOR ─────────────────────────────────────────────────────── */
+.equip-selector{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem;
+}
+.eq{
+  background:var(--p1);border:1px solid var(--steel);
+  padding:1.2rem 1rem;cursor:pointer;transition:all .2s;
+  position:relative;overflow:hidden;
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));
+}
+.eq::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;transform:scaleX(0);transition:transform .2s;transform-origin:left;}
+.eq-rack::after{background:var(--cyan);}
+.eq-gen::after{background:var(--amber);}
+.eq-hvac::after{background:var(--green2);}
+.eq-pump::after{background:var(--blue2);}
+.eq:hover{background:var(--p2);}
+.eq:hover::after,.eq.sel::after{transform:scaleX(1);}
+.eq.sel.eq-rack{border-color:var(--cyan);background:var(--p2);}
+.eq.sel.eq-gen{border-color:var(--amber);background:var(--p2);}
+.eq.sel.eq-hvac{border-color:var(--green2);background:var(--p2);}
+.eq.sel.eq-pump{border-color:var(--blue2);background:var(--p2);}
+.eq-icon{font-size:1.8rem;display:block;margin-bottom:.5rem;}
+.eq-name{font-family:'Exo 2',sans-serif;font-weight:800;font-size:.9rem;letter-spacing:1px;margin-bottom:.2rem;text-transform:uppercase;}
+.eq.sel.eq-rack .eq-name{color:var(--cyan);}
+.eq.sel.eq-gen  .eq-name{color:var(--amber);}
+.eq.sel.eq-hvac .eq-name{color:var(--green2);}
+.eq.sel.eq-pump .eq-name{color:var(--blue2);}
+.eq-sub{font-family:'Roboto Mono',monospace;font-size:.55rem;letter-spacing:1px;color:var(--muted);line-height:1.5;}
+.eq-check{position:absolute;top:8px;right:10px;font-size:.7rem;display:none;}
+.eq.sel .eq-check{display:block;}
+.eq.sel.eq-rack .eq-check{color:var(--cyan);}
+.eq.sel.eq-gen  .eq-check{color:var(--amber);}
+.eq.sel.eq-hvac .eq-check{color:var(--green2);}
+.eq.sel.eq-pump .eq-check{color:var(--blue2);}
+ 
+/* ── SECTIONS ────────────────────────────────────────────────────────────── */
+.sec{margin-bottom:2rem;}
+.sec-head{
+  font-family:'Roboto Mono',monospace;font-size:.6rem;letter-spacing:4px;
+  text-transform:uppercase;margin-bottom:1.1rem;
+  display:flex;align-items:center;gap:10px;
+}
+.sec-head::before{
+  content:attr(data-n);width:22px;height:22px;
+  border:1px solid currentColor;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:.62rem;flex-shrink:0;
+}
+.sec-head::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--steel2),transparent);}
+.sh-a{color:var(--amber);}
+.sh-c{color:var(--cyan);}
+.sh-g{color:var(--green2);}
+.sh-b{color:var(--blue2);}
+.sh-r{color:var(--red);}
+ 
+/* ── CARD ────────────────────────────────────────────────────────────────── */
+.card{background:var(--p1);border:1px solid var(--steel);padding:1.4rem;margin-bottom:1.3rem;}
+.ct{font-family:'Roboto Mono',monospace;font-size:.6rem;letter-spacing:3px;text-transform:uppercase;margin-bottom:1.1rem;display:flex;align-items:center;gap:8px;}
+.ct-a{color:var(--amber);}.ct-c{color:var(--cyan);}.ct-g{color:var(--green2);}.ct-b{color:var(--blue2);}.ct-r{color:var(--red);}
+ 
+/* ── GRID ────────────────────────────────────────────────────────────────── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:.9rem;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.9rem;margin-bottom:.9rem;}
+.g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:.85rem;margin-bottom:.9rem;}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:.75rem;margin-bottom:.9rem;}
+ 
+/* ── FIELD ────────────────────────────────────────────────────────────────── */
+.f{margin-bottom:.8rem;}
+label{display:block;font-family:'Roboto Mono',monospace;font-size:.55rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;}
+label .tool{font-size:.48rem;color:var(--steel3);margin-left:4px;letter-spacing:1px;}
+.iw{display:flex;align-items:stretch;}
+input[type=number],input[type=text],select{
+  background:rgba(255,179,0,.025);border:1px solid var(--steel);
+  border-right:none;color:var(--text);
+  font-family:'Roboto Mono',monospace;font-size:.88rem;
+  padding:.6rem .8rem;outline:none;transition:all .2s;flex:1;
+  -webkit-appearance:none;-moz-appearance:textfield;
+}
+input:focus,select:focus{border-color:var(--amber);background:rgba(255,179,0,.04);box-shadow:0 0 12px rgba(255,179,0,.06);}
+input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.un{background:rgba(255,179,0,.07);border:1px solid var(--steel);padding:.6rem .7rem;font-family:'Roboto Mono',monospace;font-size:.62rem;color:var(--amber);letter-spacing:1px;white-space:nowrap;display:flex;align-items:center;}
+select{border-right:1px solid var(--steel);cursor:pointer;}
+select option{background:var(--p2);}
+ 
+/* ── MEASUREMENT HINT ─────────────────────────────────────────────────────── */
+.mhint{font-family:'Roboto Mono',monospace;font-size:.52rem;color:var(--steel3);margin-top:3px;letter-spacing:.5px;}
+ 
+/* ── TOOL TAG ────────────────────────────────────────────────────────────── */
+.tool-tag{font-family:'Roboto Mono',monospace;font-size:.48rem;letter-spacing:2px;padding:1px 6px;border:1px solid;text-transform:uppercase;margin-left:4px;}
+.tt-mult{color:#a0c8ff;border-color:rgba(160,200,255,.3);}
+.tt-man{color:var(--cyan2);border-color:rgba(77,208,225,.3);}
+.tt-term{color:var(--orange2);border-color:rgba(255,112,67,.3);}
+.tt-amp{color:#ce93d8;border-color:rgba(206,147,216,.3);}
+.tt-rpm{color:var(--green2);border-color:rgba(102,187,106,.3);}
+ 
+/* ── SUBSEC LABEL ─────────────────────────────────────────────────────────── */
+.subsec{
+  font-family:'Roboto Mono',monospace;font-size:.58rem;letter-spacing:3px;
+  color:var(--cyan);text-transform:uppercase;
+  padding:.35rem .7rem;border-left:2px solid var(--cyan);
+  background:rgba(0,188,212,.04);margin-bottom:.8rem;
+}
+ 
+/* ── CALC BUTTON ─────────────────────────────────────────────────────────── */
+.calc-btn{
+  width:100%;padding:1rem;background:transparent;
+  border:2px solid var(--amber);color:var(--amber);
+  font-family:'Black Ops One',cursive;font-size:.95rem;letter-spacing:4px;
+  cursor:pointer;transition:all .25s;position:relative;overflow:hidden;
+  text-transform:uppercase;margin-bottom:2rem;
+}
+.calc-btn::before{content:'';position:absolute;inset:0;background:var(--amber);transform:translateX(-100%);transition:transform .28s;}
+.calc-btn:hover::before{transform:translateX(0);}
+.calc-btn span{position:relative;z-index:1;}
+.calc-btn:hover{color:var(--void);}
+ 
+/* ── RESULTS ─────────────────────────────────────────────────────────────── */
+.results{display:none;animation:fadeUp .35s ease;}
+.results.vis{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+ 
+/* ── VERDICT BANNER ──────────────────────────────────────────────────────── */
+.verdict{
+  padding:1.8rem 2rem;margin-bottom:1.8rem;
+  display:grid;grid-template-columns:auto 1fr auto;
+  align-items:center;gap:1.5rem;position:relative;overflow:hidden;
+}
+.verdict::before{
+  content:'';position:absolute;inset:0;opacity:.04;
+  background:repeating-linear-gradient(45deg,currentColor,currentColor 1px,transparent 1px,transparent 12px);
+}
+.v-op{background:rgba(67,160,71,.08);border:1px solid var(--green2);}
+.v-warn{background:rgba(255,179,0,.07);border:1px solid var(--amber);animation:vPulse 3s ease-in-out infinite;}
+.v-fail{background:rgba(229,57,53,.08);border:1px solid var(--red);animation:vFailPulse 2.5s ease-in-out infinite;}
+.v-crit{background:rgba(229,57,53,.12);border:1px solid var(--red2);animation:vCritPulse 1.8s ease-in-out infinite;}
+@keyframes vPulse   {0%,100%{box-shadow:0 0 15px rgba(255,179,0,.1);}50%{box-shadow:0 0 30px rgba(255,179,0,.3);}}
+@keyframes vFailPulse{0%,100%{box-shadow:0 0 15px rgba(229,57,53,.1);}50%{box-shadow:0 0 35px rgba(229,57,53,.3);}}
+@keyframes vCritPulse{0%,100%{box-shadow:0 0 20px rgba(229,57,53,.15);}50%{box-shadow:0 0 45px rgba(229,57,53,.45);}}
+.v-icon{font-size:3rem;}
+.v-op .v-icon{filter:drop-shadow(0 0 12px var(--green2));}
+.v-warn .v-icon{filter:drop-shadow(0 0 12px var(--amber));}
+.v-fail .v-icon{filter:drop-shadow(0 0 12px var(--red));}
+.v-crit .v-icon{filter:drop-shadow(0 0 18px var(--red2));animation:iconFlash 1s ease-in-out infinite;}
+@keyframes iconFlash{0%,100%{opacity:1;}50%{opacity:.4;}}
+.v-title{font-family:'Black Ops One',cursive;font-size:1.4rem;letter-spacing:2px;margin-bottom:.3rem;}
+.v-op   .v-title{color:var(--green2);}
+.v-warn .v-title{color:var(--amber);}
+.v-fail .v-title{color:var(--red2);}
+.v-crit .v-title{color:var(--red);}
+.v-sub{font-family:'Roboto Mono',monospace;font-size:.65rem;color:var(--muted);line-height:1.6;}
+.v-badge{position:absolute;top:12px;right:14px;font-family:'Roboto Mono',monospace;font-size:.5rem;letter-spacing:2px;padding:3px 8px;border:1px solid;text-transform:uppercase;}
+.v-op   .v-badge{color:var(--green2);border-color:var(--green2);}
+.v-warn .v-badge{color:var(--amber);border-color:var(--amber);}
+.v-fail .v-badge{color:var(--red2);border-color:var(--red2);}
+.v-crit .v-badge{color:var(--red);border-color:var(--red);}
+.v-stats{text-align:right;font-family:'Roboto Mono',monospace;}
+.v-score{font-family:'Black Ops One',cursive;font-size:2.8rem;line-height:1;}
+.v-op   .v-score{color:var(--green2);}
+.v-warn .v-score{color:var(--amber);}
+.v-fail .v-score{color:var(--red2);}
+.v-crit .v-score{color:var(--red);}
+.v-score-lbl{font-size:.55rem;letter-spacing:2px;color:var(--muted);}
+ 
+/* ── FAULT GRID ───────────────────────────────────────────────────────────── */
+.fault-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem;margin-bottom:1.8rem;}
+.fault-card{
+  background:var(--p1);border:1px solid var(--steel);
+  padding:1.3rem;position:relative;transition:border-color .2s;
+}
+.fault-card:hover{border-color:var(--steel2);}
+.fc-sema{position:absolute;top:0;left:0;right:0;height:4px;}
+.fc-sema-g{background:linear-gradient(90deg,var(--green2),transparent);}
+.fc-sema-a{background:linear-gradient(90deg,var(--amber),transparent);}
+.fc-sema-r{background:linear-gradient(90deg,var(--red2),transparent);}
+.fc-sema-c{background:linear-gradient(90deg,var(--red),transparent);animation:semaScan .8s ease-in-out infinite alternate;}
+@keyframes semaScan{0%{opacity:.5;}100%{opacity:1;}}
+.fc-priority{position:absolute;top:12px;right:12px;font-family:'Roboto Mono',monospace;font-size:.5rem;letter-spacing:2px;padding:2px 7px;border:1px solid;text-transform:uppercase;}
+.fcp-g{color:var(--green2);border-color:var(--green2);}
+.fcp-a{color:var(--amber);border-color:var(--amber);}
+.fcp-r{color:var(--red2);border-color:var(--red2);}
+.fcp-c{color:var(--red);border-color:var(--red);}
+.fc-system{font-family:'Roboto Mono',monospace;font-size:.53rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:.3rem;margin-top:.4rem;}
+.fc-title{font-family:'Exo 2',sans-serif;font-weight:800;font-size:.95rem;margin-bottom:.3rem;}
+.fc-card .fcp-g ~ * .fc-title{color:var(--green2);}
+.fault-card.fc-a .fc-title{color:var(--amber);}
+.fault-card.fc-r .fc-title{color:var(--red2);}
+.fault-card.fc-c .fc-title{color:var(--red);}
+.fault-card.fc-g .fc-title{color:var(--green2);}
+.fc-meas{font-family:'Roboto Mono',monospace;font-size:.65rem;color:var(--muted);margin-bottom:.7rem;line-height:1.7;}
+.fc-cause{font-size:.82rem;line-height:1.55;margin-bottom:.7rem;}
+.fault-card.fc-g .fc-cause{color:rgba(102,187,106,.9);}
+.fault-card.fc-a .fc-cause{color:rgba(255,179,0,.9);}
+.fault-card.fc-r .fc-cause{color:rgba(239,83,80,.9);}
+.fault-card.fc-c .fc-cause{color:rgba(229,57,53,.9);}
+.fc-actions{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.5rem;}
+.fc-act{font-family:'Roboto Mono',monospace;font-size:.55rem;letter-spacing:1px;padding:3px 8px;border:1px solid var(--steel2);color:var(--muted);text-transform:uppercase;}
+ 
+/* ── GAUGE CANVAS ────────────────────────────────────────────────────────── */
+.gauge-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.9rem;margin-bottom:1.8rem;}
+.gauge-card{background:var(--p1);border:1px solid var(--steel);padding:1.1rem;text-align:center;}
+.gc-label{font-family:'Roboto Mono',monospace;font-size:.55rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:.4rem;}
+canvas.gauge{display:block;margin:0 auto;}
+.gc-val{font-family:'Roboto Mono',monospace;font-size:.72rem;color:var(--text);margin-top:.3rem;}
+ 
+/* ── KPI STRIP ───────────────────────────────────────────────────────────── */
+.kpi-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.85rem;margin-bottom:1.8rem;}
+.kpi{background:var(--p1);border:1px solid var(--steel);padding:1.1rem;position:relative;}
+.kpi.g{border-color:rgba(67,160,71,.4);}
+.kpi.a{border-color:rgba(255,179,0,.4);}
+.kpi.r{border-color:rgba(229,57,53,.4);}
+.kpi.b{border-color:rgba(66,165,245,.4);}
+.kpi.c{border-color:rgba(77,208,225,.4);}
+.kpi-label{font-family:'Roboto Mono',monospace;font-size:.52rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:.35rem;}
+.kpi-val{font-family:'Black Ops One',cursive;font-size:1.5rem;line-height:1;margin-bottom:.2rem;}
+.kpi.g .kpi-val{color:var(--green2);}
+.kpi.a .kpi-val{color:var(--amber);}
+.kpi.r .kpi-val{color:var(--red2);}
+.kpi.b .kpi-val{color:var(--blue2);}
+.kpi.c .kpi-val{color:var(--cyan2);}
+.kpi-ref{font-family:'Roboto Mono',monospace;font-size:.56rem;color:var(--muted);}
+.kpi-badge{position:absolute;top:8px;right:9px;font-family:'Roboto Mono',monospace;font-size:.46rem;letter-spacing:2px;padding:2px 5px;border:1px solid;text-transform:uppercase;}
+.kpi.g .kpi-badge{color:var(--green2);border-color:var(--green2);}
+.kpi.a .kpi-badge{color:var(--amber);border-color:var(--amber);}
+.kpi.r .kpi-badge{color:var(--red2);border-color:var(--red2);}
+.kpi.b .kpi-badge{color:var(--blue2);border-color:var(--blue2);}
+.kpi.c .kpi-badge{color:var(--cyan2);border-color:var(--cyan2);}
+.kpi-bar{height:3px;background:rgba(255,255,255,.04);margin-top:7px;}
+.kpi-fill{height:100%;transition:width .7s cubic-bezier(.4,0,.2,1);}
+.kpi.g .kpi-fill{background:var(--green2);}
+.kpi.a .kpi-fill{background:var(--amber);}
+.kpi.r .kpi-fill{background:var(--red2);}
+.kpi.b .kpi-fill{background:var(--blue2);}
+.kpi.c .kpi-fill{background:var(--cyan2);}
+ 
+/* ── DIAGNOSIS ITEMS ─────────────────────────────────────────────────────── */
+.diag-list{display:flex;flex-direction:column;gap:.6rem;}
+.diag-item{display:flex;align-items:flex-start;gap:10px;padding:.8rem;background:var(--p2);border-left:3px solid;}
+.di-g{border-color:var(--green2);}
+.di-a{border-color:var(--amber);}
+.di-r{border-color:var(--red2);}
+.di-c{border-color:var(--cyan);}
+.di-icon{font-size:1rem;flex-shrink:0;margin-top:1px;}
+.di-text{font-size:.83rem;line-height:1.55;}
+.di-g .di-text{color:rgba(102,187,106,.9);}
+.di-a .di-text{color:rgba(255,179,0,.9);}
+.di-r .di-text{color:rgba(239,83,80,.9);}
+.di-c .di-text{color:var(--text);}
+ 
+/* ── NOTE ────────────────────────────────────────────────────────────────── */
+.note{background:rgba(0,188,212,.03);border:1px solid rgba(0,188,212,.15);border-left:3px solid var(--cyan);padding:.65rem .9rem;font-family:'Roboto Mono',monospace;font-size:.58rem;color:var(--muted);line-height:1.8;margin-bottom:.9rem;}
+.note strong{color:var(--cyan);}
+ 
+/* ── TS ──────────────────────────────────────────────────────────────────── */
+.ts{font-family:'Roboto Mono',monospace;font-size:.56rem;color:var(--muted);text-align:right;margin-top:1rem;}
+ 
+/* ── RESP ────────────────────────────────────────────────────────────────── */
+@media(max-width:1000px){
+  main{padding:1rem;}
+  .equip-selector{grid-template-columns:1fr 1fr;}
+  .g2,.g3,.g4,.g5{grid-template-columns:1fr 1fr;}
+  .fault-grid{grid-template-columns:1fr;}
+  .verdict{grid-template-columns:auto 1fr;gap:1rem;}
+  .v-stats{display:none;}
+}
+@media(max-width:560px){
+  .equip-selector{grid-template-columns:1fr 1fr;}
+  .g2,.g3,.g4,.g5{grid-template-columns:1fr;}
+  .kpi-strip{grid-template-columns:1fr 1fr;}
+  .gauge-row{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+ 
+<header>
+  <div class="hlogo">
+    <div class="hlogo-mark">FD</div>
+    <div>
+      <div class="hlogo-name">FieldDiag</div>
+      <span class="hlogo-sub">// DIAGNÓSTICO DE CAMPO EN SITIO · HERRAMIENTAS BÁSICAS</span>
+    </div>
+  </div>
+  <div class="hright">
+    <span class="hbadge hb-a">Multímetro</span>
+    <span class="hbadge hb-c">Manómetro</span>
+    <span class="hbadge hb-g">Termómetro</span>
+    <div class="hclock" id="clock">--:--:--</div>
+  </div>
+</header>
+ 
+<main>
+ 
+<!-- ═══ SELECCIÓN DE EQUIPO ═══ -->
+<div class="sec-head sh-a" data-n="1" style="margin-bottom:1.1rem;">SELECCIONAR EQUIPO A DIAGNOSTICAR</div>
+<div class="equip-selector">
+  <div class="eq eq-rack sel" id="eq-rack" onclick="selEquip('rack')">
+    <span class="eq-check">✓</span>
+    <span class="eq-icon">❄️</span>
+    <div class="eq-name">Rack de Refrigeración</div>
+    <div class="eq-sub">Multicompresor comercial · Supermercados · Cámaras frigoríficas · Sistemas centralizados</div>
+  </div>
+  <div class="eq eq-gen" id="eq-gen" onclick="selEquip('gen')">
+    <span class="eq-check">✓</span>
+    <span class="eq-icon">⚡</span>
+    <div class="eq-name">Planta Eléctrica</div>
+    <div class="eq-sub">Generadores diésel/gas · Respaldo · Cogeneración · Grupos electrógenos</div>
+  </div>
+  <div class="eq eq-hvac" id="eq-hvac" onclick="selEquip('hvac')">
+    <span class="eq-check">✓</span>
+    <span class="eq-icon">🌀</span>
+    <div class="eq-name">HVAC — AA / Chiller</div>
+    <div class="eq-sub">Aires centrales · Chillers · UMA/UCA · Mini-split · Manejadoras de aire</div>
+  </div>
+  <div class="eq eq-pump" id="eq-pump" onclick="selEquip('pump')">
+    <span class="eq-check">✓</span>
+    <span class="eq-icon">💧</span>
+    <div class="eq-name">Equipo de Bombeo</div>
+    <div class="eq-sub">Bombas centrífugas · Presión constante · Circuito cerrado · Torres enfriamiento</div>
+  </div>
+</div>
+ 
+<!-- ═══ CAMPOS DINÁMICOS ═══ -->
+<div id="diagForm"></div>
+ 
+<!-- ═══ BOTÓN DIAGNOSTICAR ═══ -->
+<button class="calc-btn" id="diagBtn" onclick="runDiag()"><span>🔍 EJECUTAR DIAGNÓSTICO COMPLETO</span></button>
+ 
+<!-- ═══ RESULTADOS ═══ -->
+<div class="results" id="results">
+ 
+  <!-- Verdict -->
+  <div class="verdict" id="verdictBanner">
+    <div class="v-icon" id="vIcon">—</div>
+    <div>
+      <div class="v-title" id="vTitle">—</div>
+      <div class="v-sub" id="vSub">—</div>
+    </div>
+    <div class="v-stats">
+      <div class="v-score" id="vScore">—</div>
+      <div class="v-score-lbl">SCORE SALUD</div>
+    </div>
+    <span class="v-badge" id="vBadge">—</span>
+  </div>
+ 
+  <!-- Gauges -->
+  <div class="sec-head sh-c" data-n="R1">INDICADORES CLAVE EN TIEMPO REAL</div>
+  <div class="gauge-row" id="gaugeRow"></div>
+ 
+  <!-- KPIs -->
+  <div class="kpi-strip" id="kpiStrip"></div>
+ 
+  <!-- Fault cards -->
+  <div class="sec-head sh-r" data-n="R2">DIAGNÓSTICO POR SISTEMA — HALLAZGOS Y CAUSAS</div>
+  <div class="fault-grid" id="faultGrid"></div>
+ 
+  <!-- Diagnosis items -->
+  <div class="sec-head sh-a" data-n="R3">PLAN DE ACCIÓN RECOMENDADO</div>
+  <div class="card">
+    <div class="ct ct-a">🔧 ACCIONES CORRECTIVAS POR PRIORIDAD</div>
+    <div class="diag-list" id="diagList"></div>
+  </div>
+ 
+  <div class="ts" id="ts">—</div>
+</div>
+ 
+</main>
+ 
+<script>
+/* ── CLOCK ─────────────────────────────────────────────────────────────── */
+setInterval(()=>{ document.getElementById('clock').textContent=new Date().toLocaleTimeString('es-CO',{hour12:false}); },1000);
+document.getElementById('clock').textContent=new Date().toLocaleTimeString('es-CO',{hour12:false});
+ 
+/* ── STATE ─────────────────────────────────────────────────────────────── */
+let currentEquip='rack';
+ 
+/* ── EQUIP SELECT ─────────────────────────────────────────────────────── */
+function selEquip(eq){
+  currentEquip=eq;
+  ['rack','gen','hvac','pump'].forEach(e=>{
+    document.getElementById('eq-'+e).classList.toggle('sel',e===eq);
+  });
+  renderForm(eq);
+  document.getElementById('results').classList.remove('vis');
+}
+ 
+/* ═══════════════════════════════════════════════════════════════
+   FORM DEFINITIONS
+═══════════════════════════════════════════════════════════════ */
+const FORMS={
+ 
+/* ────────────────────────── RACK ────────────────────────────── */
+rack:`
+<div class="note"><strong>Herramientas necesarias:</strong> Multímetro · Pinza amperimétrica · Manómetro de refrigeración (manifold de 2 o 4 vías) · Termómetro de contacto / IR · Llave presión para gas</div>
+ 
+<div class="sec-head sh-c" data-n="A">DATOS ELÉCTRICOS <span class="tool-tag tt-mult">MULTÍMETRO</span> <span class="tool-tag tt-amp">PINZA</span></div>
+<div class="card">
+  <div class="ct ct-c">⚡ Variables Eléctricas — Tomar en tablero de control del rack</div>
+  <div class="g4">
+    <div class="f"><label>Voltaje L1-L2 <span class="tool">Multímetro L-L</span></label><div class="iw"><input type="number" id="r_vL12" placeholder="—" step="0.1"><div class="un">V</div></div><div class="mhint">Nominal: 208-240V (mono) o 440V (tri)</div></div>
+    <div class="f"><label>Voltaje L2-L3 <span class="tool">Multímetro L-L</span></label><div class="iw"><input type="number" id="r_vL23" placeholder="—" step="0.1"><div class="un">V</div></div></div>
+    <div class="f"><label>Voltaje L1-L3 <span class="tool">Multímetro L-L</span></label><div class="iw"><input type="number" id="r_vL13" placeholder="—" step="0.1"><div class="un">V</div></div></div>
+    <div class="f"><label>Voltaje Nominal Placa</label><div class="iw"><input type="number" id="r_vNom" placeholder="440" step="1"><div class="un">V</div></div></div>
+  </div>
+  <div class="g4">
+    <div class="f"><label>Corriente L1 <span class="tool">Pinza amperimétrica</span></label><div class="iw"><input type="number" id="r_iL1" placeholder="—" step="0.1"><div class="un">A</div></div><div class="mhint">FLA nominal del rack</div></div>
+    <div class="f"><label>Corriente L2</label><div class="iw"><input type="number" id="r_iL2" placeholder="—" step="0.1"><div class="un">A</div></div></div>
+    <div class="f"><label>Corriente L3</label><div class="iw"><input type="number" id="r_iL3" placeholder="—" step="0.1"><div class="un">A</div></div></div>
+    <div class="f"><label>Corriente Nominal Placa (FLA)</label><div class="iw"><input type="number" id="r_iNom" placeholder="—" step="0.1"><div class="un">A</div></div></div>
+  </div>
+  <div class="g3">
+    <div class="f"><label>Factor de Potencia <span class="tool">Analizador / calc.</span></label><div class="iw"><input type="number" id="r_fp" placeholder="0.85" step="0.01" min="0" max="1"><div class="un">cos φ</div></div><div class="mhint">Mínimo 0.85 RETIE</div></div>
+    <div class="f"><label>Nº Compresores en línea</label><div class="iw"><input type="number" id="r_ncomp" placeholder="3" step="1" min="1" max="8"><div class="un">—</div></div></div>
+    <div class="f"><label>Nº Compresores totales rack</label><div class="iw"><input type="number" id="r_ncompTotal" placeholder="4" step="1" min="1" max="8"><div class="un">—</div></div></div>
+  </div>
+</div>
+ 
+<div class="sec-head sh-c" data-n="B">REFRIGERACIÓN <span class="tool-tag tt-man">MANIFOLD</span> <span class="tool-tag tt-term">TERMÓMETRO</span></div>
+<div class="card">
+  <div class="ct ct-c">🌡️ Variables Termodinámicas — Tomar en líneas del rack</div>
+  <div class="g3">
+    <div class="f"><label>Refrigerante utilizado</label><div class="iw"><select id="r_ref"><option value="R404A">R-404A</option><option value="R507A">R-507A</option><option value="R22">R-22</option><option value="R448A">R-448A</option><option value="R134a">R-134a</option><option value="R410A">R-410A</option><option value="R290">R-290</option><option value="R744">R-744 (CO₂)</option></select></div></div>
+    <div class="f"><label>T° Ambiente en sala máquinas <span class="tool">Termómetro IR</span></label><div class="iw"><input type="number" id="r_tamb" placeholder="25" step="0.5"><div class="un">°C</div></div></div>
+    <div class="f"><label>T° Cuarto frío / cámara objetivo</label><div class="iw"><input type="number" id="r_tcamara" placeholder="—" step="0.5"><div class="un">°C</div></div></div>
+  </div>
+  <div class="g4">
+    <div class="f"><label>Presión de Succión <span class="tool">Manifold azul</span></label><div class="iw"><input type="number" id="r_psucc" placeholder="—" step="0.5"><div class="un">kPa(g)</div></div><div class="mhint">Lado baja. Rango: 100-500 kPa típico</div></div>
+    <div class="f"><label>Presión de Descarga <span class="tool">Manifold rojo</span></label><div class="iw"><input type="number" id="r_pdisc" placeholder="—" step="1"><div class="un">kPa(g)</div></div><div class="mhint">Lado alta. Rango: 1000-2500 kPa típico</div></div>
+    <div class="f"><label>T° Gas Succión <span class="tool">Termómetro contacto</span></label><div class="iw"><input type="number" id="r_tsucc" placeholder="—" step="0.5"><div class="un">°C</div></div><div class="mhint">Temperatura del gas aspirado</div></div>
+    <div class="f"><label>T° Línea Líquido <span class="tool">Termómetro contacto</span></label><div class="iw"><input type="number" id="r_tliq" placeholder="—" step="0.5"><div class="un">°C</div></div><div class="mhint">Antes de válvula de expansión</div></div>
+  </div>
+  <div class="g4">
+    <div class="f"><label>T° Descarga Compresor #1 <span class="tool">IR</span></label><div class="iw"><input type="number" id="r_tdesc1" placeholder="—" step="0.5"><div class="un">°C</div></div><div class="mhint">Máx. seguro: 100-120°C</div></div>
+    <div class="f"><label>T° Descarga Compresor #2</label><div class="iw"><input type="number" id="r_tdesc2" placeholder="—" step="0.5"><div class="un">°C</div></div></div>
+    <div class="f"><label>T° Condensador (salida aire) <span class="tool">Termómetro IR</span></label><div class="iw"><input type="number" id="r_tcond" placeholder="—" step="0.5"><div class="un">°C</div></div><div class="mhint">Diferencia amb. + 10-15°C ok</div></div>
+    <div class="f"><label>T° Evaporador (retorno) <span class="tool">Termómetro IR</span></label><div class="iw"><input type="number" id="r_tevap" placeholder="—" step="0.5"><div class="un">°C</div></div></div>
+  </div>
+  <div class="g3">
+    <div class="f"><label>Nivel de aceite compresor (visual)</label><div class="iw"><select id="r_aceite"><option value="">No verificado</option><option value="ok">Normal (1/2 a 3/4 visor)</option><option value="bajo">Bajo (< 1/4 visor)</option><option value="espumoso">Espumoso o lechoso</option><option value="oscuro">Oscuro / quemado</option></select></div></div>
+    <div class="f"><label>Estado filtro secador (visor)</label><div class="iw"><select id="r_filtro"><option value="ok">Verde — Seco</option><option value="amarillo">Amarillo — Revisar</option><option value="rojo">Rojo / Turbio — Cambiar</option><option value="na">Sin visor</option></select></div></div>
+    <div class="f"><label>Ruido anormal en compresor</label><div class="iw"><select id="r_ruido"><option value="no">Sin ruido anormal</option><option value="golpeteo">Golpeteo / líquido</option><option value="vibra">Vibración excesiva</option><option value="chirr">Chirrido / desgaste</option><option value="zumb">Zumbido eléctrico</option></select></div></div>
+  </div>
+</div>`,
+ 
+/* ────────────────────────── GENSET ──────────────────────────── */
+gen:`
+<div class="note"><strong>Herramientas necesarias:</strong> Multímetro AC/DC · Pinza amperimétrica · Termómetro IR · Tacómetro óptico/láser · Manómetro de aceite (si aplica)</div>
+ 
+<div class="sec-head sh-a" data-n="A">DATOS ELÉCTRICOS <span class="tool-tag tt-mult">MULTÍMETRO</span> <span class="tool-tag tt-amp">PINZA</span></div>
+<div class="card">
+  <div class="ct ct-a">⚡ Variables Eléctricas — Tomar en bornes del alternador / tablero</div>
+  <div class="g5">
+    <div class="f"><label>Voltaje L1-N</label><div class="iw"><input type="number" id="g_vL1" placeholder="—" step="0.1"><div class="un">V</div></div><div class="mhint">Nominal 120 / 127V</div></div>
+    <div class="f"><label>Voltaje L2-N</label><div class="iw"><input type="number" id="g_vL2" placeholder="—" step="0.1"><div class="un">V</div></div></div>
+    <div class="f"><label>Voltaje L3-N</label><div class="iw"><input type="number" id="g_vL3" placeholder="—" step="0.1"><div class="un">V</div></div></div>
+    <div class="f"><label>Voltaje L-L (cualquier par)</label><div class="iw"><input type="number" id="g_vLL" placeholder="—" step="0.1"><div class="un">V</div></div><div class="mhint">Nominal 208/220/440V</div></div>
+    <div class="f"><label>Voltaje Nominal Placa</label><div class="iw"><input type="number" id="g_vNom" placeholder="220" step="1"><div class="un">V</div></div></div>
+  </div>
+  <div class="g5">
+    <div class="f"><label>Corriente L1 <span class="tool">Pinza</span></label><div class="iw"><input type="number" id="g_iL1" placeholder="—" step="0.1"><div class="un">A</div></div></div>
+    <div class="f"><label>Corriente L2</label><div class="iw"><input type="number" id="g_iL2" placeholder="—" step="0.1"><div class="un">A</div></div></div>
+    <div class="f"><label>Corriente L3</label><div class="iw"><input type="number" id="g_iL3" placeholder="—" step="0.1"><div class="un">A</div></div></div>
+    <div class="f"><label>Frecuencia</label><div class="iw"><input type="number" id="g_freq" placeholder="60.0" step="0.1"><div class="un">Hz</div></div><div class="mhint">Nominal: 60 ± 0.5 Hz</div></div>
+    <div class="f"><label>Factor de Potencia</label><div class="iw"><input type="number" id="g_fp" placeholder="0.80" step="0.01"><div class="un">—</div></div><div class="mhint">Diseño: 0.80</div></div>
+  </div>
+  <div class="g4">
+    <div class="f"><label>Potencia Nominal Placa</label><div class="iw"><input type="number" id="g_kva" placeholder="—" step="1"><div class="un">kVA</div></div></div>
+    <div class="f"><label>Potencia Real Estimada</label><div class="iw"><input type="number" id="g_kw" placeholder="—" step="1"><div class="un">kW</div></div><div class="mhint">= 1.73 × VLL × I × FP</div></div>
+    <div class="f"><label>Batería de arranque</label><div class="iw"><input type="number" id="g_bat" placeholder="—" step="0.1"><div class="un">V DC</div></div><div class="mhint">Nominal: 12V o 24V DC</div></div>
+    <div class="f"><label>Cargador de batería activo</label><div class="iw"><select id="g_charger"><option value="ok">Sí — Cargando</option><option value="no">No activo</option><option value="falla">Falla en cargador</option></select></div></div>
+  </div>
+</div>
+ 
+<div class="sec-head sh-a" data-n="B">MOTOR Y COMBUSTIÓN <span class="tool-tag tt-rpm">TACÓMETRO</span> <span class="tool-tag tt-term">TERMÓMETRO IR</span></div>
+<div class="card">
+  <div class="ct ct-a">🔩 Variables Mecánicas y de Combustión</div>
+  <div class="g4">
+    <div class="f"><label>RPM medidas <span class="tool">Tacómetro láser</span></label><div class="iw"><input type="number" id="g_rpm" placeholder="1800" step="10"><div class="un">RPM</div></div><div class="mhint">Nominal: 1800 rpm (60Hz)</div></div>
+    <div class="f"><label>RPM Nominales Placa</label><div class="iw"><input type="number" id="g_rpmNom" placeholder="1800" step="10"><div class="un">RPM</div></div></div>
+    <div class="f"><label>T° Aceite Motor <span class="tool">IR o manómetro</span></label><div class="iw"><input type="number" id="g_taceite" placeholder="—" step="0.5"><div class="un">°C</div></div><div class="mhint">Normal: 80-100°C</div></div>
+    <div class="f"><label>T° Gases de Escape <span class="tool">Termómetro IR</span></label><div class="iw"><input type="number" id="g_tescape" placeholder="—" step="5"><div class="un">°C</div></div><div class="mhint">Normal: 350-550°C</div></div>
+  </div>
+  <div class="g4">
+    <div class="f"><label>T° Agua/Refrigeración Motor <span class="tool">IR</span></label><div class="iw"><input type="number" id="g_tagua" placeholder="—" step="0.5"><div class="un">°C</div></div><div class="mhint">Normal: 75-95°C</div></div>
+    <div class="f"><label>Consumo de combustible real</label><div class="iw"><input type="number" id="g_cons" placeholder="—" step="0.5"><div class="un">gal/h</div></div></div>
+    <div class="f"><label>Color de humo de escape</label><div class="iw"><select id="g_humo"><option value="trans">Transparente / Azulado leve</option><option value="negro">Negro / Gris oscuro</option><option value="blanco">Blanco denso</option><option value="azul">Azul claro</option></select></div><div class="mhint">Negro=combustión rich/sucio</div></div>
+    <div class="f"><label>Factor de carga actual</label><div class="iw"><input type="number" id="g_carga" placeholder="75" step="5" min="0" max="100"><div class="un">%</div></div><div class="mhint">Óptimo: 70-85%</div></div>
+  </div>
+  <div class="g3">
+    <div class="f"><label>Nivel de aceite motor (visual)</label><div class="iw"><select id="g_aceite"><option value="ok">Normal (entre marcas)</option><option value="bajo">Bajo (bajo mínimo)</option><option value="alto">Alto (sobre máximo)</option><option value="oscuro">Oscuro / requiere cambio</option></select></div></div>
+    <div class="f"><label>Nivel de refrigerante motor</label><div class="iw"><select id="g_refrig"><option value="ok">Normal</option><option value="bajo">Bajo</option><option value="contam">Contaminado (color café)</option></select></div></div>
+    <div class="f"><label>Estado filtro de aire</label><div class="iw"><select id="g_filtro"><option value="ok">Limpio</option><option value="sucio">Sucio / obstruido</option><option value="roto">Dañado</option></select></div></div>
+  </div>
+</div>`,
+ 
+/* ────────────────────────── HVAC ────────────────────────────── */
+hvac:`
+<div class="note"><strong>Herramientas necesarias:</strong> Multímetro · Pinza amperimétrica · Manifold de refrigeración · Termómetro IR · Anemómetro (opcional) · Sensor CO₂ (opcional)</div>
+ 
+<div class="sec-head sh-g" data-n="A">DATOS ELÉCTRICOS <span class="tool-tag tt-mult">MULTÍMETRO</span> <span class="tool-tag tt-amp">PINZA</span></div>
+<div class="card">
+  <div class="ct ct-g">⚡ Variables Eléctricas — Unidad manejadora / compresor</div>
+  <div class="g4">
+    <div class="f"><label>Voltaje Alimentación <span class="tool">Multímetro</span></label><div class="iw"><input type="number" id="h_v" placeholder="—" step="0.1"><div class="un">V</div></div><div class="mhint">Monofásico: 220V / Trifásico: 440V</div></div>
+    <div class="f"><label>Voltaje Nominal Placa</label><div class="iw"><input type="number" id="h_vNom" placeholder="220" step="1"><div class="un">V</div></div></div>
+    <div class="f"><label>Corriente Compresor <span class="tool">Pinza</span></label><div class="iw"><input type="number" id="h_iComp" placeholder="—" step="0.1"><div class="un">A</div></div><div class="mhint">Comparar vs. FLA placa</div></div>
+    <div class="f"><label>Corriente FLA Placa Compresor</label><div class="iw"><input type="number" id="h_iCompNom" placeholder="—" step="0.1"><div class="un">A</div></div></div>
+  </div>
+  <div class="g4">
+    <div class="f"><label>Corriente Motor Evaporador <span class="tool">Pinza</span></label><div class="iw"><input type="number" id="h_iEvap" placeholder="—" step="0.1"><div class="un">A</div></div></div>
+    <div class="f"><label>Corriente Motor Condensador <span class="tool">Pinza</span></label><div class="iw"><input type="number" id="h_iCond" placeholder="—" step="0.1"><div class="un">A</div></div></div>
+    <div class="f"><label>Factor de Potencia</label><div class="iw"><input type="number" id="h_fp" placeholder="0.87" step="0.01"><div class="un">—</div></div></div>
+    <div class="f"><label>Tipo de sistema</label><div class="iw"><select id="h_tipo"><option value="split">Split / Mini-split</option><option value="pkg">Paquete (pkg)</option><option value="chiller_af">Chiller aire forzado</option><option value="chiller_ct">Chiller + torre agua</option><option value="uma">UMA / Manejadora agua</option><option value="vrf">VRF / VRV</option></select></div></div>
+  </div>
+</div>
+ 
+<div class="sec-head sh-g" data-n="B">REFRIGERACIÓN Y TEMPERATURA <span class="tool-tag tt-man">MANIFOLD</span> <span class="tool-tag tt-term">TERMÓMETRO IR</span></div>
+<div class="card">
+  <div class="ct ct-g">🌡️ Variables Termodinámicas del Ciclo de Refrigeración</div>
+  <div class="g3">
+    <div class="f"><label>Refrigerante</label><div class="iw"><select id="h_ref"><option value="R410A">R-410A</option><option value="R32">R-32</option><option value="R22">R-22</option><option value="R407C">R-407C</option><option value="R134a">R-134a</option><option value="R452B">R-452B</option></select></div></div>
+    <div class="f"><label>T° Ambiente exterior <span class="tool">Termómetro IR</span></label><div class="iw"><input type="number" id="h_tamb" placeholder="30" step="0.5"><div class="un">°C</div></div></div>
+    <div class="f"><label>T° Espacio climatizado</label><div class="iw"><input type="number" id="h_tespacio" placeholder="—" step="0.5"><div class="un">°C</div></div><div class="mhint">Setpoint típico: 18-24°C</div></div>
+  </div>
+  <div class="g4">
+    <div class="f"><label>Presión Succión Baja <span class="tool">Manifold azul</span></label><div class="iw"><input type="number" id="h_psucc" placeholder="—" step="0.5"><div class="un">kPa(g)</div></div></div>
+    <div class="f"><label>Presión Descarga Alta <span class="tool">Manifold rojo</span></label><div class="iw"><input type="number" id="h_pdisc" placeholder="—" step="1"><div class="un">kPa(g)</div></div></div>
+    <div class="f"><label>T° Aire Impulsión <span class="tool">Termómetro IR</span></label><div class="iw"><input type="number" id="h_timp" placeholder="—" step="0.5"><div class="un">°C</div></div><div class="mhint">Diferencia retorno: 10-15°C</div></div>
+    <div class="f"><label>T° Aire Retorno</label><div class="iw"><input type="number" id="h_tret" placeholder="—" step="0.5"><div class="un">°C</div></div></div>
+  </div>
+  <div class="g4">
+    <div class="f"><label>T° Descarga Compresor <span class="tool">Termómetro IR</span></label><div class="iw"><input type="number" id="h_tdesc" placeholder="—" step="0.5"><div class="un">°C</div></div><div class="mhint">Max: 110-130°C según ref.</div></div>
+    <div class="f"><label>T° Gas Succión <span class="tool">Contacto tubería</span></label><div class="iw"><input type="number" id="h_tsucc" placeholder="—" step="0.5"><div class="un">°C</div></div></div>
+    <div class="f"><label>T° Agua Helada (si chiller) <span class="tool">Termómetro</span></label><div class="iw"><input type="number" id="h_tagua" placeholder="7" step="0.5"><div class="un">°C</div></div><div class="mhint">Setpoint: 7°C / Retorno: 12°C</div></div>
+    <div class="f"><label>T° Retorno Agua Helada</label><div class="iw"><input type="number" id="h_taguaret" placeholder="12" step="0.5"><div class="un">°C</div></div></div>
+  </div>
+  <div class="g3">
+    <div class="f"><label>Estado visual filtros de aire</label><div class="iw"><select id="h_filtros"><option value="ok">Limpios</option><option value="sucio">Sucios (25-75% obstruidos)</option><option value="muy">Muy sucios / colmatados</option></select></div></div>
+    <div class="f"><label>Estado drenaje condensado</label><div class="iw"><select id="h_drenaje"><option value="ok">Flujo normal</option><option value="poco">Poco flujo</option><option value="tapado">Tapado / sin flujo</option><option value="derrama">Desbordando</option></select></div></div>
+    <div class="f"><label>Ruido o vibración anormal</label><div class="iw"><select id="h_ruido"><option value="no">Sin anomalías</option><option value="golpe">Golpeteo compresor</option><option value="vibra">Vibración excesiva</option><option value="chirr">Chirrido motor/rodamiento</option></select></div></div>
+  </div>
+</div>`,
+ 
+/* ────────────────────────── PUMP ────────────────────────────── */
+pump:`
+<div class="note"><strong>Herramientas necesarias:</strong> Multímetro · Pinza amperimétrica · Manómetro de agua (0-16 bar) · Termómetro IR · Tacómetro (opcional)</div>
+ 
+<div class="sec-head sh-b" data-n="A">DATOS ELÉCTRICOS MOTOR <span class="tool-tag tt-mult">MULTÍMETRO</span> <span class="tool-tag tt-amp">PINZA</span></div>
+<div class="card">
+  <div class="ct ct-b">⚡ Motor Eléctrico de la Bomba</div>
+  <div class="g5">
+    <div class="f"><label>Voltaje L1-L2 <span class="tool">Multímetro</span></label><div class="iw"><input type="number" id="p_vL12" placeholder="—" step="0.1"><div class="un">V</div></div></div>
+    <div class="f"><label>Voltaje L2-L3</label><div class="iw"><input type="number" id="p_vL23" placeholder="—" step="0.1"><div class="un">V</div></div></div>
+    <div class="f"><label>Voltaje L1-L3</label><div class="iw"><input type="number" id="p_vL13" placeholder="—" step="0.1"><div class="un">V</div></div></div>
+    <div class="f"><label>Voltaje Nominal Placa</label><div class="iw"><input type="number" id="p_vNom" placeholder="440" step="1"><div class="un">V</div></div></div>
+    <div class="f"><label>Potencia Motor Placa</label><div class="iw"><input type="number" id="p_kw" placeholder="—" step="0.5"><div class="un">kW</div></div></div>
+  </div>
+  <div class="g4">
+    <div class="f"><label>Corriente L1 <span class="tool">Pinza</span></label><div class="iw"><input type="number" id="p_iL1" placeholder="—" step="0.1"><div class="un">A</div></div></div>
+    <div class="f"><label>Corriente L2</label><div class="iw"><input type="number" id="p_iL2" placeholder="—" step="0.1"><div class="un">A</div></div></div>
+    <div class="f"><label>Corriente L3</label><div class="iw"><input type="number" id="p_iL3" placeholder="—" step="0.1"><div class="un">A</div></div></div>
+    <div class="f"><label>Corriente Nominal (FLA)</label><div class="iw"><input type="number" id="p_iNom" placeholder="—" step="0.1"><div class="un">A</div></div></div>
+  </div>
+  <div class="g3">
+    <div class="f"><label>T° Carcasa Motor <span class="tool">Termómetro IR</span></label><div class="iw"><input type="number" id="p_tmotor" placeholder="—" step="1"><div class="un">°C</div></div><div class="mhint">Normal: < 80°C clase F</div></div>
+    <div class="f"><label>Factor de Potencia</label><div class="iw"><input type="number" id="p_fp" placeholder="0.85" step="0.01"><div class="un">—</div></div></div>
+    <div class="f"><label>RPM Motor <span class="tool">Tacómetro (opcional)</span></label><div class="iw"><input type="number" id="p_rpm" placeholder="—" step="10"><div class="un">RPM</div></div><div class="mhint">Nominal: 1750-3500 RPM</div></div>
+  </div>
+</div>
+ 
+<div class="sec-head sh-b" data-n="B">DATOS HIDRÁULICOS <span class="tool-tag tt-man">MANÓMETRO</span></div>
+<div class="card">
+  <div class="ct ct-b">💧 Variables Hidráulicas — Tomar en succión y descarga de la bomba</div>
+  <div class="g4">
+    <div class="f"><label>Presión Succión Bomba <span class="tool">Manómetro succión</span></label><div class="iw"><input type="number" id="p_psucc" placeholder="—" step="0.1"><div class="un">bar</div></div><div class="mhint">Si negativo: cavitación posible</div></div>
+    <div class="f"><label>Presión Descarga Bomba <span class="tool">Manómetro descarga</span></label><div class="iw"><input type="number" id="p_pdisc" placeholder="—" step="0.1"><div class="un">bar</div></div></div>
+    <div class="f"><label>Presión Nominal (TDH) Placa</label><div class="iw"><input type="number" id="p_pNom" placeholder="—" step="0.5"><div class="un">bar</div></div><div class="mhint">Altura manométrica total diseño</div></div>
+    <div class="f"><label>Caudal estimado (si hay medidor)</label><div class="iw"><input type="number" id="p_caudal" placeholder="—" step="0.5"><div class="un">m³/h</div></div></div>
+  </div>
+  <div class="g4">
+    <div class="f"><label>T° Agua de Entrada <span class="tool">Termómetro IR</span></label><div class="iw"><input type="number" id="p_tagua" placeholder="—" step="0.5"><div class="un">°C</div></div></div>
+    <div class="f"><label>T° Agua de Salida</label><div class="iw"><input type="number" id="p_taguaS" placeholder="—" step="0.5"><div class="un">°C</div></div></div>
+    <div class="f"><label>T° Cojinetes / Sellos <span class="tool">IR directo</span></label><div class="iw"><input type="number" id="p_tcoj" placeholder="—" step="1"><div class="un">°C</div></div><div class="mhint">Alerta > 70°C / Falla > 90°C</div></div>
+    <div class="f"><label>Estado sello mecánico</label><div class="iw"><select id="p_sello"><option value="ok">Sin fugas</option><option value="goteo">Goteo leve (< 3 gotas/min)</option><option value="fuga">Fuga activa</option><option value="roto">Sello roto</option></select></div></div>
+  </div>
+  <div class="g3">
+    <div class="f"><label>Ruido / vibración bomba</label><div class="iw"><select id="p_ruido"><option value="ok">Normal / silenciosa</option><option value="cavit">Crepitación (cavitación)</option><option value="vibra">Vibración excesiva</option><option value="golpe">Golpe de ariete</option><option value="chirr">Chirrido rodamientos</option></select></div></div>
+    <div class="f"><label>Nivel fluido depósito / expansión</label><div class="iw"><select id="p_nivel"><option value="ok">Normal</option><option value="bajo">Bajo</option><option value="alto">Alto</option><option value="na">No aplica</option></select></div></div>
+    <div class="f"><label>Estado del acoplamiento</label><div class="iw"><select id="p_acople"><option value="ok">Bien alineado / sin holguras</option><option value="desalin">Desalineación sospechosa</option><option value="holgura">Holgura en acoplamiento</option></select></div></div>
+  </div>
+</div>`
+};
+ 
+/* ═════════════════════════════════════════════════════════════
+   RENDER FORM
+═════════════════════════════════════════════════════════════ */
+function renderForm(eq){
+  document.getElementById('diagForm').innerHTML=FORMS[eq]||'';
+}
+ 
+/* ═════════════════════════════════════════════════════════════
+   HELPERS
+═════════════════════════════════════════════════════════════ */
+const gv=id=>{const el=document.getElementById(id);if(!el)return null;const v=parseFloat(el.value);return isNaN(v)?null:v;};
+const gs=id=>{const el=document.getElementById(id);return el?el.value:null;};
+const fmt1=v=>v!=null?v.toFixed(1):'—';
+const fmt2=v=>v!=null?v.toFixed(2):'—';
+ 
+function unbalance(a,b,c){
+  if(a==null||b==null||c==null)return null;
+  const avg=(a+b+c)/3;
+  const maxD=Math.max(Math.abs(a-avg),Math.abs(b-avg),Math.abs(c-avg));
+  return(maxD/avg)*100;
+}
+ 
+/* ═════════════════════════════════════════════════════════════
+   GAUGE DRAW
+═════════════════════════════════════════════════════════════ */
+function drawGauge(id,val,min,max,label,unit,warnLo,warnHi,dangerLo,dangerHi){
+  const canvas=document.getElementById(id);
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;
+  const cx=W/2,cy=H*0.78,R=W*0.38;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#030508';ctx.fillRect(0,0,W,H);
+ 
+  // Arc segments
+  const segs=[
+    {f:0,t:.15,c:'#e53935'},{f:.15,t:.3,c:'#f4511e'},
+    {f:.3,t:.5,c:'#43a047'},{f:.5,t:.7,c:'#43a047'},
+    {f:.7,t:.85,c:'#f4511e'},{f:.85,t:1,c:'#e53935'}
+  ];
+  segs.forEach(s=>{
+    ctx.beginPath();ctx.arc(cx,cy,R,Math.PI+s.f*Math.PI,Math.PI+s.t*Math.PI);
+    ctx.strokeStyle=s.c;ctx.lineWidth=16;ctx.globalAlpha=.18;ctx.stroke();ctx.globalAlpha=1;
+  });
+  segs.forEach(s=>{
+    ctx.beginPath();ctx.arc(cx,cy,R,Math.PI+s.f*Math.PI,Math.PI+s.t*Math.PI);
+    ctx.strokeStyle=s.c;ctx.lineWidth=6;ctx.globalAlpha=.85;ctx.stroke();ctx.globalAlpha=1;
+  });
+ 
+  // Needle
+  let col='#43a047';
+  if(val!=null){
+    const norm=Math.min(1,Math.max(0,(val-min)/(max-min)));
+    const ang=Math.PI+norm*Math.PI;
+    if(dangerLo!=null&&val<dangerLo)col='#e53935';
+    else if(dangerHi!=null&&val>dangerHi)col='#e53935';
+    else if(warnLo!=null&&val<warnLo)col='#ffb300';
+    else if(warnHi!=null&&val>warnHi)col='#ffb300';
+    const nx=cx+(R-6)*Math.cos(ang),ny=cy+(R-6)*Math.sin(ang);
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(nx,ny);
+    ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.shadowColor=col;ctx.shadowBlur=10;ctx.stroke();ctx.shadowBlur=0;
+    // value text
+    ctx.fillStyle=col;ctx.font='bold 11px Roboto Mono,monospace';ctx.textAlign='center';
+    ctx.fillText(fmt1(val)+' '+unit,cx,cy-R*.4);
+  } else {
+    ctx.fillStyle='rgba(58,78,98,.6)';ctx.font='9px Roboto Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('N/D',cx,cy-R*.4);
+  }
+  ctx.beginPath();ctx.arc(cx,cy,5,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
+ 
+  // Min/Max labels
+  ctx.font='8px Roboto Mono,monospace';ctx.textAlign='center';ctx.fillStyle='rgba(58,78,98,.8)';
+  ctx.fillText(min,cx-R*.88,cy+14);ctx.fillText(max,cx+R*.88,cy+14);
+}
+ 
+/* ═════════════════════════════════════════════════════════════
+   FAULT CARD BUILDER
+═════════════════════════════════════════════════════════════ */
+function makeFC(sev,system,title,meas,cause,actions){
+  const sevMap={ok:{s:'g',sp:'fcp-g',sm:'fc-sema-g',lbl:'NORMAL'},
+    warn:{s:'a',sp:'fcp-a',sm:'fc-sema-a',lbl:'ALERTA'},
+    fail:{s:'r',sp:'fcp-r',sm:'fc-sema-r',lbl:'FALLA'},
+    crit:{s:'c',sp:'fcp-c',sm:'fc-sema-c',lbl:'CRÍTICO'}};
+  const sv=sevMap[sev]||sevMap.ok;
+  return `
+  <div class="fault-card fc-${sv.s}">
+    <div class="fc-sema ${sv.sm}"></div>
+    <span class="fc-priority ${sv.sp}">${sv.lbl}</span>
+    <div class="fc-system">${system}</div>
+    <div class="fc-title">${title}</div>
+    <div class="fc-meas">${meas}</div>
+    <div class="fc-cause">${cause}</div>
+    ${actions.length?`<div class="fc-actions">${actions.map(a=>`<span class="fc-act">${a}</span>`).join('')}</div>`:''}
+  </div>`;
+}
+ 
+/* ═════════════════════════════════════════════════════════════
+   MAIN DIAGNOSTIC ENGINE
+═════════════════════════════════════════════════════════════ */
+function runDiag(){
+  const eq=currentEquip;
+  let cards=[],kpis=[],gauges=[],diag=[],score=100;
+ 
+  /* ────────────────────────── RACK ────────────────────────── */
+  if(eq==='rack'){
+    const vL12=gv('r_vL12'),vL23=gv('r_vL23'),vL13=gv('r_vL13'),vNom=gv('r_vNom')||440;
+    const iL1=gv('r_iL1'),iL2=gv('r_iL2'),iL3=gv('r_iL3'),iNom=gv('r_iNom');
+    const fp=gv('r_fp');
+    const psucc=gv('r_psucc'),pdisc=gv('r_pdisc');
+    const tsucc=gv('r_tsucc'),tliq=gv('r_tliq');
+    const tdesc1=gv('r_tdesc1'),tdesc2=gv('r_tdesc2');
+    const tcond=gv('r_tcond'),tevap=gv('r_tevap');
+    const tamb=gv('r_tamb')||25,tcamara=gv('r_tcamara');
+    const ncomp=gv('r_ncomp')||3,ncompT=gv('r_ncompTotal')||4;
+    const ref=gs('r_ref')||'R404A';
+    const aceite=gs('r_aceite'),filtro=gs('r_filtro'),ruido=gs('r_ruido');
+ 
+    // Voltage unbalance
+    const vUnbal=unbalance(vL12,vL23,vL13);
+    const vAvg=vL12&&vL23&&vL13?(vL12+vL23+vL13)/3:null;
+    const vDev=vAvg?Math.abs(vAvg-vNom)/vNom*100:null;
+ 
+    gauges=[
+      {id:'g_psucc',val:psucc,min:0,max:600,label:'Presión Succión',unit:'kPa',wL:80,wH:500,dL:50,dH:570},
+      {id:'g_pdisc',val:pdisc,min:500,max:3000,label:'Presión Descarga',unit:'kPa',wL:800,wH:2500,dL:600,dH:2800},
+      {id:'g_tdesc1',val:tdesc1,min:40,max:150,label:'T° Descarga Comp.',unit:'°C',wL:60,wH:100,dL:null,dH:120},
+      {id:'g_tcond',val:tcond,min:20,max:70,label:'T° Condensador',unit:'°C',wL:null,wH:60,dL:null,dH:65},
+      {id:'g_vUnbal',val:vUnbal,min:0,max:10,label:'Desbalance V',unit:'%',wL:null,wH:2,dL:null,dH:5},
+      {id:'g_fp',val:fp,min:0.6,max:1,label:'Factor Potencia',unit:'',wL:0.85,wH:null,dL:0.75,dH:null},
+    ];
+ 
+    // ── Voltage checks
+    if(vDev!=null){
+      if(vDev>10){score-=20;cards.push(makeFC('crit','ELÉCTRICO','Voltaje Muy Fuera de Rango',`V medido: ${fmt1(vAvg)}V | V nominal: ${vNom}V | Desv: ${vDev.toFixed(1)}%`,'Sobrevoltaje/subvoltaje >10%. Daño inminente a motores de compresor. Puede disparar protecciones y quemar bobinados.',['Revisar suministro eléctrico','Verificar transformador','Medir en acometida principal','Parar equipo si >420V o <400V']));}
+      else if(vDev>5){score-=10;cards.push(makeFC('warn','ELÉCTRICO','Voltaje Desviado del Nominal',`V medido: ${fmt1(vAvg)}V | V nominal: ${vNom}V | Desv: ${vDev.toFixed(1)}%`,'Voltaje fuera del rango ±5% RETIE. Reduce eficiencia y vida útil de compresores.',['Revisar regulador de voltaje','Verificar tap del transformador','Monitorear en las próximas 24h']));}
+      else{cards.push(makeFC('ok','ELÉCTRICO','Voltaje en Rango Normal',`V medido: ${fmt1(vAvg)}V | Desv: ${vDev.toFixed(1)}%`,'Voltaje dentro del rango aceptable ±5% RETIE. Sin acción requerida.',[]));}
+    }
+ 
+    // ── Current unbalance
+    const iUnbal=unbalance(iL1,iL2,iL3);
+    if(iUnbal!=null){
+      const iAvg=(iL1+iL2+iL3)/3;
+      if(iUnbal>10){score-=15;cards.push(makeFC('fail','ELÉCTRICO','Desbalance de Corriente Crítico',`I_L1:${fmt1(iL1)}A I_L2:${fmt1(iL2)}A I_L3:${fmt1(iL3)}A | Desbalance:${iUnbal.toFixed(1)}% | Prom:${fmt1(iAvg)}A`,'Desbalance >10% NEMA MG-1. Motor bajo estrés térmico. Vida útil reducida hasta 50%. Posible falla inminente de bobinado.',['Verificar bornes de conexión','Revisar fusibles de cada fase','Verificar bobinas del compresor','Revisar conexiones tablero']));}
+      else if(iUnbal>5){score-=8;cards.push(makeFC('warn','ELÉCTRICO','Desbalance de Corriente Elevado',`Desbalance: ${iUnbal.toFixed(1)}% | Prom: ${fmt1(iAvg)}A`,'Desbalance 5-10%. Requiere atención. Monitorear aumento de temperatura de motores.',['Verificar bornes y conexiones','Medir resistencia de cada fase','Revisar estado de capacitores']));}
+    }
+ 
+    // ── FP check
+    if(fp!=null){
+      if(fp<0.75){score-=10;cards.push(makeFC('fail','ELÉCTRICO','Factor de Potencia Muy Bajo',`FP medido: ${fp.toFixed(2)} | Requerido: ≥0.85 RETIE`,'FP<0.75: altos cargos por energía reactiva CREG-055. Sobrecalentamiento de conductores y transformador.',['Instalar banco de capacitores urgente','Revisar motores de ventiladores','Verificar condensadores de arranque']));}
+      else if(fp<0.85){score-=5;cards.push(makeFC('warn','ELÉCTRICO','Factor de Potencia Bajo',`FP medido: ${fp.toFixed(2)} | Mínimo RETIE: 0.85`,'FP por debajo del mínimo RETIE. Penalización en factura eléctrica.',['Instalar banco de capacitores','Revisar motores de ventiladores']));}
+    }
+ 
+    // Overload check
+    if(iAvg&&iNom&&iAvg>iNom*1.1){score-=12;cards.push(makeFC('fail','ELÉCTRICO','Sobrecorriente en Rack',`I medida: ${fmt1(iL1||0)}A | FLA nominal: ${fmt1(iNom)}A | Exceso: ${((iAvg/iNom-1)*100).toFixed(1)}%`,'Corriente mayor al 110% del FLA. Guardamotor puede disparar. Alta temperatura en bobinados.',['Verificar carga frigorífica','Revisar filtros evaporador','Verificar eficiencia de condensación','Revisar válvulas de expansión']));}
+ 
+    // ── Refrigeration checks
+    const sh=tsucc!=null&&psucc!=null?calcSH(ref,psucc,tsucc):null;
+    const sc=tcond!=null&&tliq!=null?tcond-tliq:null;
+    const rc=pdisc!=null&&psucc!=null&&psucc>0?pdisc/psucc:null;
+ 
+    if(sh!=null){
+      if(sh<3){score-=18;cards.push(makeFC('crit','REFRIGERACIÓN','Superheat Crítico — Retorno de Líquido',`SH calculado: ${sh.toFixed(1)}K | Succión: ${fmt1(tsucc)}°C | P_succ: ${fmt1(psucc)} kPa`,'Superheat <3K. Líquido entrando al compresor. Riesgo de golpe de líquido que destruye válvulas y pistones en minutos.',['¡ACCIÓN INMEDIATA! Cerrar VEX','Verificar nivel de refrigerante','Verificar apertura de VEX/TEV','Revisar estado del evaporador']));}
+      else if(sh<5){score-=12;cards.push(makeFC('fail','REFRIGERACIÓN','Superheat Bajo — Riesgo de Golpe de Líquido',`SH: ${sh.toFixed(1)}K | Rango normal: 5-15K`,'SH entre 3-5K. Alta probabilidad de retorno de líquido. Puede dañar el compresor.',['Ajustar válvula de expansión','Reducir apertura TEV/VEX','Verificar carga de refrigerante']));}
+      else if(sh>20){score-=8;cards.push(makeFC('warn','REFRIGERACIÓN','Superheat Alto — Pérdida de Capacidad',`SH: ${sh.toFixed(1)}K | Rango normal: 5-15K`,'Superheat >20K indica escasez de refrigerante o VEX muy cerrada. Pérdida de capacidad frigorífica.',['Verificar carga de refrigerante','Abrir válvula de expansión','Revisar filtro secador','Verificar solenoide de líquido']));}
+      else{cards.push(makeFC('ok','REFRIGERACIÓN','Superheat Normal',`SH: ${sh.toFixed(1)}K | Rango 5-15K ✓`,'Superheat dentro del rango operativo normal.',[]));}
+    }
+ 
+    if(sc!=null){
+      if(sc<2){score-=8;cards.push(makeFC('warn','REFRIGERACIÓN','Subenfriamiento Bajo',`SC: ${sc.toFixed(1)}K | Recomendado: 5-10K`,'Subenfriamiento bajo. Posible flash gas antes de la expansión. Pérdida de capacidad. Verificar nivel de refrigerante.',['Verificar carga de refrigerante','Revisar filtro secador']));}
+      else if(sc>15){score-=5;cards.push(makeFC('warn','REFRIGERACIÓN','Subenfriamiento Alto',`SC: ${sc.toFixed(1)}K | Recomendado: 5-10K`,'Subenfriamiento excesivo puede indicar exceso de refrigerante o subenfriador externo.',['Verificar carga de refrigerante','Revisar válvula de expansión']));}
+    }
+ 
+    // Compression ratio
+    if(rc!=null){
+      if(rc>6){score-=10;cards.push(makeFC('fail','REFRIGERACIÓN','Relación de Compresión Alta',`RC: ${rc.toFixed(2)}:1 | Normal: 3-5:1`,'Relación de compresión >6. Exceso de trabajo del compresor. Alta temperatura de descarga. Posible contaminación de aceite.',['Limpiar condensador urgente','Verificar presión de descarga alta','Revisar temperatura ambiente']));}
+    }
+ 
+    // Discharge temp
+    [tdesc1,tdesc2].forEach((td,i)=>{
+      if(td!=null){
+        if(td>125){score-=15;cards.push(makeFC('fail','REFRIGERACIÓN',`T° Descarga Compresor ${i+1} Crítica`,`T° desc: ${td.toFixed(1)}°C | Máx seguro: 120°C`,'Temperatura de descarga >120°C carboniza el aceite, daña válvulas de retención y puede quemar el motor.',['Limpiar condensador/aletas','Verificar ventiladores condensador','Verificar superheat','Revisar carga del sistema']));}
+        else if(td>105){score-=7;cards.push(makeFC('warn','REFRIGERACIÓN',`T° Descarga Compresor ${i+1} Elevada`,`T° desc: ${td.toFixed(1)}°C | Alerta: 105°C`,`Temperatura de descarga en zona de alerta. Riesgo de degradación del aceite si persiste.`,['Revisar condensación','Verificar ventiladores']));}
+      }
+    });
+ 
+    // Condensation check
+    if(tcond!=null&&tamb!=null){
+      const condDelta=tcond-tamb;
+      if(condDelta>18){score-=8;cards.push(makeFC('warn','REFRIGERACIÓN','Condensación Ineficiente',`T° cond: ${tcond.toFixed(1)}°C | T° amb: ${tamb.toFixed(1)}°C | ΔT: ${condDelta.toFixed(1)}K`,'ΔT condensador >18K indica aletas sucias, ventiladores deficientes o flujo de aire restringido. Cada +1°C aumenta consumo 2.5%.',['Limpiar aletas del condensador','Verificar funcionamiento ventiladores','Revisar flujo de aire del condensador']));}
+    }
+ 
+    // Oil and filter
+    if(aceite&&aceite!='ok'&&aceite!=''){
+      const aceiteMap={bajo:{sv:'fail',msg:'Nivel de aceite bajo. Riesgo de daño por lubricación insuficiente. Verificar posible pérdida por juntas o por arrastre al sistema.'},espumoso:{sv:'fail',msg:'Aceite espumoso o lechoso indica contaminación con refrigerante o humedad. Requiere cambio inmediato y limpieza del circuito.'},oscuro:{sv:'warn',msg:'Aceite oscuro indica degradación por altas temperaturas. Cambio de aceite recomendado para evitar daño a válvulas y cojinetes.'}};
+      const am=aceiteMap[aceite];
+      if(am){score-=10;cards.push(makeFC(am.sv,'LUBRICACIÓN','Nivel/Estado Aceite Anormal',`Condición: ${aceite}`,am.msg,['Tomar muestra de aceite','Análisis de aceite laboratorio','Revisar pérdidas de aceite','Planificar cambio de aceite']));}
+    }
+    if(filtro&&filtro!='ok'){
+      if(filtro==='rojo'){score-=12;cards.push(makeFC('fail','REFRIGERACIÓN','Filtro Secador Saturado / Contaminado',`Estado visor: ${filtro==='rojo'?'ROJO (humedad/ácidos)':'AMARILLO (precaución)'}`,filtro==='rojo'?'Humedad en el sistema. Puede formar ácido que destruye bobinas y válvulas. Cambio urgente de filtro y posible purga del sistema.':'Filtro comenzando a saturarse. Planificar cambio preventivo.',filtro==='rojo'?['¡Cambiar filtro secador AHORA!','Verificar fuentes de humedad','Tomar muestra de aceite para análisis']:['Planificar cambio de filtro','Monitorear visor']));}
+    }
+    if(ruido&&ruido!='no'){
+      const ruidoMap={golpeteo:{sv:'crit',msg:'Golpeteo en compresor: retorno de líquido inminente. Detener equipo para inspección.',acc:['DETENER COMPRESOR','Verificar superheat urgente','Revisar VEX/TEV']},vibra:{sv:'warn',msg:'Vibración excesiva: desgaste de rodamientos, desbalance de partes internas o montaje flojo.',acc:['Verificar anclaje del compresor','Medir vibración','Revisar rodamientos']},chirr:{sv:'fail',msg:'Chirrido: desgaste de rodamientos o rotor. Falla mecánica próxima.',acc:['Planificar reemplazo de rodamientos','Verificar lubricación','Tomar muestra de aceite']},zumb:{sv:'warn',msg:'Zumbido eléctrico: posible problemas en bobinado, contactor o desequilibrio de voltaje.',acc:['Verificar voltaje','Revisar contactor','Medir resistencia de bobinas']}};
+      const rm=ruidoMap[ruido];
+      if(rm){score-=ruido==='golpeteo'?20:ruido==='chirr'?15:8;cards.push(makeFC(rm.sv,'MECÁNICO',`Ruido Anormal: ${ruido}`,`Tipo: ${ruido}`,rm.msg,rm.acc));}
+    }
+ 
+    // KPIs
+    const iAvgVal=iL1&&iL2&&iL3?(iL1+iL2+iL3)/3:null;
+    kpis=[
+      {label:'Superheat',val:sh!=null?sh.toFixed(1)+' K':'N/D',ref:'Normal: 5-15 K',cl:sh!=null&&sh>=5&&sh<=15?'g':sh!=null&&(sh<3||sh>25)?'r':'a',badge:'Refrig.'},
+      {label:'Subenfriamiento',val:sc!=null?sc.toFixed(1)+' K':'N/D',ref:'Normal: 5-10 K',cl:sc!=null&&sc>=4&&sc<=12?'g':sc!=null&&sc<2?'r':'a',badge:'Refrig.'},
+      {label:'Rel. Compresión',val:rc!=null?rc.toFixed(2)+':1':'N/D',ref:'Normal: 3-5:1',cl:rc!=null&&rc>=2.5&&rc<=5?'g':rc!=null&&rc>6?'r':'a',badge:'Refrig.'},
+      {label:'Desbalance V',val:vUnbal!=null?vUnbal.toFixed(2)+'%':'N/D',ref:'< 2% NEMA MG-1',cl:vUnbal!=null&&vUnbal<2?'g':vUnbal!=null&&vUnbal>5?'r':'a',badge:'Eléctrico'},
+      {label:'Corriente Prom.',val:iAvgVal!=null?iAvgVal.toFixed(1)+' A':'N/D',ref:iNom?'FLA: '+iNom+'A':'FLA N/D',cl:iAvgVal&&iNom?(iAvgVal<=iNom*1.05?'g':iAvgVal<=iNom*1.1?'a':'r'):'c',badge:'Eléctrico'},
+      {label:'Compresores ON',val:`${ncomp}/${ncompT}`,ref:ncompT>0?`Carga: ${(ncomp/ncompT*100).toFixed(0)}%`:'—',cl:ncomp/ncompT<0.5?'a':ncomp/ncompT>=1?'r':'g',badge:'Operación'},
+    ];
+  }
+ 
+  /* ────────────────────────── GENSET ──────────────────────────── */
+  else if(eq==='gen'){
+    const vL1=gv('g_vL1'),vL2=gv('g_vL2'),vL3=gv('g_vL3'),vLL=gv('g_vLL');
+    const iL1=gv('g_iL1'),iL2=gv('g_iL2'),iL3=gv('g_iL3');
+    const freq=gv('g_freq'),fp=gv('g_fp');
+    const kva=gv('g_kva'),kw=gv('g_kw');
+    const bat=gv('g_bat'),rpm=gv('g_rpm'),rpmNom=gv('g_rpmNom')||1800;
+    const taceite=gv('g_taceite'),tescape=gv('g_tescape'),tagua=gv('g_tagua');
+    const cons=gv('g_cons'),carga=gv('g_carga');
+    const humo=gs('g_humo'),aceite=gs('g_aceite'),filtro=gs('g_filtro');
+    const charger=gs('g_charger');
+    const vNom=gv('g_vNom')||220;
+ 
+    const vLNAvg=vL1&&vL2&&vL3?(vL1+vL2+vL3)/3:null;
+    const vLNDev=vLNAvg?Math.abs(vLNAvg-vNom)/vNom*100:null;
+    const iUnbal=unbalance(iL1,iL2,iL3);
+    const iAvg=iL1&&iL2&&iL3?(iL1+iL2+iL3)/3:null;
+ 
+    gauges=[
+      {id:'g_freq',val:freq,min:58,max:62,label:'Frecuencia',unit:'Hz',wL:59.5,wH:60.5,dL:59,dH:61},
+      {id:'g_taceite',val:taceite,min:40,max:130,label:'T° Aceite',unit:'°C',wL:70,wH:100,dL:60,dH:115},
+      {id:'g_tescape',val:tescape,min:200,max:700,label:'T° Escape',unit:'°C',wL:300,wH:550,dL:250,dH:630},
+      {id:'g_bat',val:bat,min:10,max:30,label:'V Batería',unit:'V',wL:11.5,wH:null,dL:11,dH:null},
+      {id:'g_rpm',val:rpm,min:1600,max:2000,label:'RPM',unit:'',wL:rpmNom*0.97,wH:rpmNom*1.03,dL:rpmNom*0.95,dH:rpmNom*1.05},
+      {id:'g_carga',val:carga,min:0,max:100,label:'Carga',unit:'%',wL:50,wH:90,dL:30,dH:95},
+    ];
+ 
+    // Voltage check
+    if(vLNDev!=null){
+      if(vLNDev>5){score-=12;cards.push(makeFC(vLNDev>10?'fail':'warn','ELÉCTRICO',`Voltaje ${vLNDev>10?'Fuera de Rango':'Desviado'}`,`V medido: ${fmt1(vLNAvg)}V | V nominal: ${vNom}V | Desv: ${vLNDev.toFixed(1)}%`,`Voltaje ${vLNDev>10?'fuera del rango NFPA 110 ±3%':'cercano al límite'}. ${vLNDev>10?'Puede dañar cargas conectadas. Ajustar AVR inmediatamente.':'Verificar AVR y regulación.'}`,['Ajustar regulador voltaje (AVR)','Verificar carga del alternador','Revisar excitación']));}
+    }
+ 
+    // Frequency
+    if(freq!=null){
+      const fDev=Math.abs(freq-60);
+      if(fDev>1){score-=10;cards.push(makeFC('fail','ELÉCTRICO','Frecuencia Fuera de Rango',`F medida: ${freq.toFixed(2)} Hz | Nominal: 60 Hz | Desv: ${fDev.toFixed(2)} Hz`,'Frecuencia >±1 Hz NFPA 110. Puede dañar cargas sensibles. Verificar regulador de velocidad (governor).',['Ajustar governor','Verificar RPM del motor','Revisar carga conectada']));}
+      else if(fDev>0.5){score-=5;cards.push(makeFC('warn','ELÉCTRICO','Frecuencia con Desviación',`F: ${freq.toFixed(2)} Hz | Desv: ${fDev.toFixed(2)} Hz`,'Frecuencia fuera de ±0.5 Hz NFPA 110 clase II.',['Monitorear frecuencia','Verificar variación de carga']));}
+    }
+ 
+    // RPM
+    if(rpm!=null){
+      const rDev=Math.abs(rpm-rpmNom)/rpmNom*100;
+      if(rDev>3){score-=8;cards.push(makeFC('warn','MECÁNICO','RPM Fuera del Rango Nominal',`RPM medidas: ${rpm} | Nominales: ${rpmNom} | Desv: ${rDev.toFixed(1)}%`,'RPM con desviación >3%. Posible problema en governor, inyección de combustible o sobrecarga.',['Verificar governor','Revisar inyección','Verificar carga']));}
+    }
+ 
+    // Battery
+    if(bat!=null){
+      const batNom=bat<18?12:24;
+      if(bat<batNom*0.9){score-=15;cards.push(makeFC('crit','ARRANQUE','Batería Baja — Riesgo de No Arrancar',`V batería: ${bat.toFixed(1)}V | Nominal: ${batNom}V | Estado: ${bat<batNom*0.85?'CRÍTICO':'BAJO'}`,`Voltaje de batería ${bat<batNom*0.85?'crítico':'bajo'}. La planta puede fallar en el próximo arranque de emergencia.`,['Cargar o reemplazar batería','Verificar cargador automático','Revisar bornes de batería','Programar prueba de arranque']));}
+    }
+    if(charger==='no'||charger==='falla'){score-=10;cards.push(makeFC('fail','ARRANQUE','Cargador de Batería Sin Funcionar',`Estado: ${charger==='falla'?'Falla detectada':'No activo'}`,'Sin carga continua de batería. La batería se descargará y la planta no arrancará en una emergencia.',['Reparar/reemplazar cargador de batería','Verificar fusible del cargador','Revisar conexiones DC']));}
+ 
+    // Temperature checks
+    if(taceite!=null){
+      if(taceite>115){score-=12;cards.push(makeFC('crit','MECÁNICO','T° Aceite Crítica',`T° aceite: ${taceite.toFixed(1)}°C | Límite: 115°C`,'Temperatura de aceite muy alta. Riesgo de degradación del lubricante y daño al motor.',['Verificar sistema de enfriamiento','Revisar radiador de aceite','Verificar nivel de aceite','Reducir carga']));}
+      else if(taceite>100){score-=6;cards.push(makeFC('warn','MECÁNICO','T° Aceite Elevada',`T° aceite: ${taceite.toFixed(1)}°C | Alerta: 100°C`,'Temperatura de aceite en zona de alerta.',['Verificar refrigeración','Revisar nivel de aceite']));}
+    }
+    if(tescape!=null){
+      if(tescape>600){score-=8;cards.push(makeFC('fail','COMBUSTIÓN','T° Gases de Escape Alta',`T° escape: ${tescape.toFixed(1)}°C | Normal: 350-550°C`,'Temperatura de escape >600°C indica sobrealimentación, inyección deficiente o carga excesiva.',['Verificar turbocompresor','Revisar inyectores','Verificar filtro de aire']));}
+      else if(tescape<280){score-=5;cards.push(makeFC('warn','COMBUSTIÓN','T° Gases de Escape Baja',`T° escape: ${tescape.toFixed(1)}°C | Normal: 350-550°C`,'Escape frío puede indicar baja carga o inyección deficiente.',['Verificar carga','Revisar inyectores']));}
+    }
+    if(tagua!=null&&tagua>97){score-=10;cards.push(makeFC('fail','MECÁNICO','T° Refrigeración Motor Alta',`T° agua: ${tagua.toFixed(1)}°C | Límite: 95°C`,'Motor sobretemperaturándose. Riesgo de alarma de alta temperatura y parada automática.',['Verificar nivel de refrigerante','Limpiar radiador','Revisar termostato','Verificar bomba de agua']));}
+ 
+    // Smoke
+    if(humo==='negro'){score-=8;cards.push(makeFC('warn','COMBUSTIÓN','Humo Negro — Combustión Rica',`Color humo: negro/gris oscuro`,'Humo negro indica exceso de combustible o insuficiente aire. Puede ser turbo dañado, filtro de aire obstruido o inyectores fallando. Mayor consumo de combustible.',['Limpiar/reemplazar filtro de aire','Verificar inyectores','Revisar turbocompresor','Análisis de gases de escape']));}
+    else if(humo==='blanco'){score-=10;cards.push(makeFC('fail','COMBUSTIÓN','Humo Blanco — Posible Refrigerante en Cámara',`Color humo: blanco denso`,'Humo blanco espeso puede indicar refrigerante o agua entrando a la cámara de combustión. Posible daño en empaque de cabeza o fisura en bloque.',['Verificar nivel de refrigerante diariamente','Análisis de gases de combustión','Prueba de presión del sistema de enfriamiento','Inspección de empaque de cabeza']));}
+    else if(humo==='azul'){score-=7;cards.push(makeFC('warn','COMBUSTIÓN','Humo Azul — Aceite en Combustión',`Color humo: azul`,'Humo azul indica aceite quemándose en la cámara. Anillos de pistón desgastados o guías de válvulas con desgaste.',['Analizar consumo de aceite','Compresión de cilindros','Verificar anillos de pistón']));}
+ 
+    // Load factor
+    if(carga!=null){
+      if(carga<50){score-=5;cards.push(makeFC('warn','OPERACIÓN','Factor de Carga Muy Bajo',`Carga: ${carga}% | Recomendado: 70-85%`,'Planta operando <50% de carga. Eficiencia muy baja, mayor consumo específico de combustible y riesgo de "wet stacking" (carbón en escape).',['Revisar balance de cargas','Considerar planta de menor potencia','Verificar no-load running']));}
+      else if(carga>90){score-=5;cards.push(makeFC('warn','OPERACIÓN','Factor de Carga Alto',`Carga: ${carga}% | Máximo recomendado: 90%`,'Operación >90% de carga prime reduce vida útil del motor y alternador.',['Verificar demanda','Evaluar ampliación','Gestionar demanda']));}
+    }
+ 
+    // Maintenance items
+    if(aceite==='bajo'||aceite==='oscuro'){score-=10;cards.push(makeFC(aceite==='bajo'?'crit':'warn','MANTENIMIENTO',aceite==='bajo'?'Nivel de Aceite Bajo — Detener para Revisión':'Aceite Oscuro — Requiere Cambio',`Estado aceite: ${aceite}`,aceite==='bajo'?'Nivel bajo es la causa #1 de falla de motor por desgaste en fallo de lubricación.':'Aceite degradado pierde propiedades lubrificantes y puede generar depósitos que obstruyen conductos.',aceite==='bajo'?['¡DETENER MOTOR!','Agregar aceite del tipo especificado','Inspeccionar posibles fugas']:['Programar cambio de aceite','Tomar muestra para análisis']));}
+    if(filtro==='sucio'||filtro==='roto'){score-=6;cards.push(makeFC(filtro==='roto'?'fail':'warn','MANTENIMIENTO',`Filtro de Aire ${filtro==='roto'?'Dañado':'Sucio'}`,`Estado: ${filtro}`,filtro==='roto'?'Filtro roto permite ingreso de partículas a la cámara de combustión. Daño abrasivo a pistones y camisas.':'Filtro sucio restringe el aire. Mezcla rica, menor potencia y mayor consumo.',filtro==='roto'?['Reemplazar filtro INMEDIATAMENTE','Inspeccionar cilindros']:['Limpiar o reemplazar filtro','Programar mantenimiento preventivo']));}
+ 
+    kpis=[
+      {label:'Frecuencia',val:freq!=null?freq.toFixed(2)+' Hz':'N/D',ref:'60 ± 0.5 Hz NFPA',cl:freq!=null&&Math.abs(freq-60)<0.5?'g':freq!=null&&Math.abs(freq-60)<1?'a':'r',badge:'Eléctrico'},
+      {label:'V Batería',val:bat!=null?bat.toFixed(1)+' V':'N/D',ref:'Mín. 11.5V (12V batt)',cl:bat!=null&&bat>=11.8?'g':bat!=null&&bat>=11.2?'a':'r',badge:'Arranque'},
+      {label:'T° Escape',val:tescape!=null?tescape.toFixed(0)+' °C':'N/D',ref:'Normal: 350-550°C',cl:tescape!=null&&tescape>=300&&tescape<=560?'g':tescape!=null&&(tescape<280||tescape>600)?'r':'a',badge:'Motor'},
+      {label:'T° Aceite',val:taceite!=null?taceite.toFixed(1)+' °C':'N/D',ref:'Normal: 80-100°C',cl:taceite!=null&&taceite>=75&&taceite<=100?'g':taceite!=null&&taceite>115?'r':'a',badge:'Motor'},
+      {label:'RPM',val:rpm!=null?rpm+' RPM':'N/D',ref:`Nominal: ${rpmNom} RPM`,cl:rpm!=null&&Math.abs(rpm-rpmNom)<rpmNom*0.02?'g':rpm!=null&&Math.abs(rpm-rpmNom)<rpmNom*0.05?'a':'r',badge:'Mecánico'},
+      {label:'Factor de Carga',val:carga!=null?carga+'%':'N/D',ref:'Óptimo: 70-85%',cl:carga!=null&&carga>=65&&carga<=88?'g':carga!=null&&(carga<45||carga>92)?'r':'a',badge:'Operación'},
+    ];
+  }
+ 
+  /* ────────────────────────── HVAC ────────────────────────────── */
+  else if(eq==='hvac'){
+    const v=gv('h_v'),vNom=gv('h_vNom')||220;
+    const iComp=gv('h_iComp'),iCompNom=gv('h_iCompNom');
+    const iEvap=gv('h_iEvap'),iCond=gv('h_iCond'),fp=gv('h_fp');
+    const psucc=gv('h_psucc'),pdisc=gv('h_pdisc');
+    const tsucc=gv('h_tsucc'),tdesc=gv('h_tdesc');
+    const timp=gv('h_timp'),tret=gv('h_tret');
+    const tagua=gv('h_tagua'),taguaret=gv('h_taguaret');
+    const tamb=gv('h_tamb')||30,tespacio=gv('h_tespacio');
+    const ref=gs('h_ref')||'R410A';
+    const filtros=gs('h_filtros'),drenaje=gs('h_drenaje'),ruido=gs('h_ruido');
+    const tipo=gs('h_tipo');
+ 
+    const vDev=v?Math.abs(v-vNom)/vNom*100:null;
+    const sh=tsucc!=null&&psucc!=null?calcSH(ref,psucc,tsucc):null;
+    const deltaT=timp!=null&&tret!=null?Math.abs(tret-timp):null;
+    const deltaTagua=tagua!=null&&taguaret!=null?Math.abs(taguaret-tagua):null;
+ 
+    gauges=[
+      {id:'g_psucc',val:psucc,min:0,max:2500,label:'Presión Succión',unit:'kPa',wL:200,wH:2000,dL:100,dH:2300},
+      {id:'g_pdisc',val:pdisc,min:500,max:5000,label:'Presión Descarga',unit:'kPa',wL:1000,wH:4000,dL:700,dH:4500},
+      {id:'g_dtaire',val:deltaT,min:0,max:25,label:'ΔT Aire',unit:'K',wL:8,wH:16,dL:5,dH:20},
+      {id:'g_tdesc',val:tdesc,min:50,max:160,label:'T° Desc. Comp.',unit:'°C',wL:60,wH:110,dL:null,dH:135},
+      {id:'g_icomp',val:iComp,min:0,max:(iCompNom||20)*1.5,label:'Corriente Compresor',unit:'A',wL:null,wH:iCompNom?iCompNom*1.05:null,dL:null,dH:iCompNom?iCompNom*1.15:null},
+      {id:'g_fp',val:fp,min:0.5,max:1,label:'Factor Potencia',unit:'',wL:0.85,wH:null,dL:0.75,dH:null},
+    ];
+ 
+    // Voltage
+    if(vDev!=null){
+      if(vDev>10){score-=15;cards.push(makeFC('crit','ELÉCTRICO','Voltaje Crítico — Fuera de Rango',`V: ${fmt1(v)}V | Nominal: ${vNom}V | Desv: ${vDev.toFixed(1)}%`,'Voltaje >±10%. Puede disparar protecciones y dañar el motor del compresor.',['Revisar suministro eléctrico','Ajustar tap transformador']));}
+      else if(vDev>5){score-=8;cards.push(makeFC('warn','ELÉCTRICO','Voltaje Desviado',`V: ${fmt1(v)}V | Desv: ${vDev.toFixed(1)}%`,'Voltaje fuera de ±5%. Reducción en eficiencia del compresor.',['Monitorear voltaje','Revisar fuente de alimentación']));}
+    }
+ 
+    // Compressor current
+    if(iComp!=null&&iCompNom!=null){
+      const iDev=(iComp-iCompNom)/iCompNom*100;
+      if(iDev>15){score-=12;cards.push(makeFC('fail','ELÉCTRICO','Sobrecorriente en Compresor',`I: ${iComp.toFixed(1)}A | FLA: ${iCompNom.toFixed(1)}A | Exceso: ${iDev.toFixed(1)}%`,'Compresor consumiendo >15% sobre FLA. Alta carga. Posible bloqueo mecánico, fuga de refrigerante o bobinado degradado.',['Verificar presión de descarga','Revisar carga térmica','Verificar refrigerante','Medir resistencia de bobinas']));}
+      else if(iDev<-20){score-=8;cards.push(makeFC('warn','ELÉCTRICO','Corriente Baja en Compresor',`I: ${iComp.toFixed(1)}A | FLA: ${iCompNom.toFixed(1)}A | Diferencia: ${Math.abs(iDev).toFixed(1)}%`,'Compresor con carga muy baja. Puede indicar falta de refrigerante o válvulas del compresor dañadas.',['Verificar carga de refrigerante','Revisar válvulas de compresor','Verificar cargas térmicas']));}
+    }
+ 
+    // FP
+    if(fp!=null&&fp<0.85){score-=6;cards.push(makeFC('warn','ELÉCTRICO','Factor de Potencia Bajo',`FP: ${fp.toFixed(2)} | Mínimo: 0.85 RETIE`,'FP bajo. Cargos por energía reactiva. Posibles condensadores de arranque degradados.',['Verificar condensadores de arranque','Instalar banco capacitores','Revisar estado motores ventiladores']));}
+ 
+    // Superheat
+    if(sh!=null){
+      if(sh<4){score-=18;cards.push(makeFC('crit','REFRIGERACIÓN','Superheat Crítico — Retorno de Líquido',`SH: ${sh.toFixed(1)}K | Crítico: <4K`,'Riesgo inmediato de retorno de líquido. Detener o ajustar VEX urgentemente.',['AJUSTAR VEX/TERMOSTATO URGENTE','Verificar carga de refrigerante','Revisar evaporador']));}
+      else if(sh>20){score-=8;cards.push(makeFC('warn','REFRIGERACIÓN','Superheat Alto — Capacidad Reducida',`SH: ${sh.toFixed(1)}K | Normal: 5-15K`,'VEX muy cerrada o falta de refrigerante.',['Abrir VEX','Verificar carga de refrigerante','Revisar filtro secador']));}
+    }
+ 
+    // Delta T aire
+    if(deltaT!=null){
+      if(deltaT<8){score-=10;cards.push(makeFC('warn','HVAC','ΔT Aire Bajo — Capacidad Reducida',`ΔT: ${deltaT.toFixed(1)}K | Ideal: 10-15K`,'Baja diferencia de temperatura aire. Filtros sucios, flujo de aire restringido, carga insuficiente o baja carga de refrigerante.',['Limpiar filtros de aire','Revisar ventiladores evaporador','Verificar carga refrigerante','Revisar setpoint']));}
+      else if(deltaT>18){score-=6;cards.push(makeFC('warn','HVAC','ΔT Aire Alto — Posible Carga Térmica Excesiva',`ΔT: ${deltaT.toFixed(1)}K | Ideal: 10-15K`,'Alta diferencia de temperatura sugiere carga térmica mayor a la capacidad del equipo.',['Revisar cargas internas','Verificar aislamiento','Revisar puertas/ventanas']));}
+      else{cards.push(makeFC('ok','HVAC','ΔT Aire Normal',`ΔT: ${deltaT.toFixed(1)}K | Rango ideal ✓`,'Diferencia de temperatura del aire dentro del rango óptimo.',[]));}
+    }
+ 
+    // Delta T agua (chiller)
+    if(deltaTagua!=null&&tipo&&tipo.includes('chiller')){
+      if(deltaTagua<3){score-=8;cards.push(makeFC('warn','HVAC','ΔT Agua Helada Bajo',`ΔT agua: ${deltaTagua.toFixed(1)}K | Diseño: 5K`,'Bajo ΔT en agua helada. Flujo excesivo (bomba sobredimensionada) o carga insuficiente.',['Reducir caudal de agua','Verificar bypass hidráulico','Revisar válvulas']));}
+    }
+ 
+    // Discharge temp
+    if(tdesc!=null&&tdesc>120){score-=10;cards.push(makeFC('fail','REFRIGERACIÓN','T° Descarga Compresor Alta',`T° desc: ${tdesc.toFixed(1)}°C | Límite: 120°C`,'Alta temperatura de descarga. Carboniza aceite y daña válvulas.',['Limpiar condensador','Verificar ventiladores','Revisar SH']));}
+ 
+    // Filters
+    if(filtros==='muy'){score-=12;cards.push(makeFC('fail','HVAC','Filtros de Aire Colmatados',`Estado: muy sucios/colmatados`,'Filtros bloqueados reducen flujo de aire >60%. Puede dañar rodamientos del ventilador y disparar protección de alta temperatura.',['Reemplazar filtros URGENTE','Limpiar serpentín evaporador']));}
+    else if(filtros==='sucio'){score-=6;cards.push(makeFC('warn','HVAC','Filtros de Aire Sucios',`Estado: sucios (25-75%)`,'Filtros sucios reducen eficiencia hasta 15%. Limpiar o reemplazar.',['Limpiar/reemplazar filtros']));}
+ 
+    // Drainage
+    if(drenaje==='tapado'){score-=8;cards.push(makeFC('fail','HVAC','Drenaje de Condensado Tapado',`Estado: bloqueado`,'Sin drenaje: la charola se llena, el agua desborda y daña cielos rasos, instalaciones eléctricas y crea focos de Legionella.',['Destapar drenaje urgente','Limpiar charola de condensado','Agregar pastilla algicida']));}
+ 
+    // Noise
+    if(ruido&&ruido!='no'){score-=8;cards.push(makeFC('warn','MECÁNICO',`Ruido Anormal: ${ruido}`,`Tipo detectado: ${ruido}`,'Ruidos anormales en HVAC indican desgaste mecánico, vibración estructural o problemas en el compresor.',['Identificar fuente del ruido','Revisar rodamientos ventiladores','Verificar anclajes y soportes']));}
+ 
+    kpis=[
+      {label:'Superheat',val:sh!=null?sh.toFixed(1)+' K':'N/D',ref:'Normal: 5-15 K',cl:sh!=null&&sh>=5&&sh<=15?'g':sh!=null&&sh<4?'r':'a',badge:'Refrig.'},
+      {label:'ΔT Aire',val:deltaT!=null?deltaT.toFixed(1)+' K':'N/D',ref:'Ideal: 10-15 K',cl:deltaT!=null&&deltaT>=8&&deltaT<=16?'g':deltaT!=null&&(deltaT<6||deltaT>20)?'r':'a',badge:'HVAC'},
+      {label:'ΔT Agua Helada',val:deltaTagua!=null?deltaTagua.toFixed(1)+' K':'N/D',ref:'Diseño: 5 K',cl:deltaTagua!=null&&Math.abs(deltaTagua-5)<1.5?'g':'a',badge:'Agua'},
+      {label:'I Compresor',val:iComp!=null?iComp.toFixed(1)+' A':'N/D',ref:iCompNom?'FLA: '+iCompNom+'A':'FLA N/D',cl:iComp&&iCompNom?(iComp<=iCompNom*1.05?'g':iComp<=iCompNom*1.12?'a':'r'):'c',badge:'Eléctrico'},
+      {label:'T° Descarga',val:tdesc!=null?tdesc.toFixed(1)+' °C':'N/D',ref:'Máx: 110-125°C',cl:tdesc!=null&&tdesc<=100?'g':tdesc!=null&&tdesc>120?'r':'a',badge:'Compresor'},
+      {label:'Factor Potencia',val:fp!=null?fp.toFixed(2):'N/D',ref:'≥ 0.85 RETIE',cl:fp!=null&&fp>=0.9?'g':fp!=null&&fp>=0.85?'a':'r',badge:'Eléctrico'},
+    ];
+  }
+ 
+  /* ────────────────────────── PUMP ────────────────────────────── */
+  else if(eq==='pump'){
+    const vL12=gv('p_vL12'),vL23=gv('p_vL23'),vL13=gv('p_vL13'),vNom=gv('p_vNom')||440;
+    const iL1=gv('p_iL1'),iL2=gv('p_iL2'),iL3=gv('p_iL3'),iNom=gv('p_iNom');
+    const tmotor=gv('p_tmotor'),fp=gv('p_fp');
+    const psucc=gv('p_psucc'),pdisc=gv('p_pdisc'),pNom=gv('p_pNom');
+    const tagua=gv('p_tagua'),taguaS=gv('p_taguaS'),tcoj=gv('p_tcoj');
+    const rpm=gv('p_rpm'),kw=gv('p_kw'),caudal=gv('p_caudal');
+    const sello=gs('p_sello'),ruido=gs('p_ruido'),nivel=gs('p_nivel'),acople=gs('p_acople');
+ 
+    const vUnbal=unbalance(vL12,vL23,vL13);
+    const vAvg=vL12&&vL23&&vL13?(vL12+vL23+vL13)/3:null;
+    const vDev=vAvg?Math.abs(vAvg-vNom)/vNom*100:null;
+    const iUnbal=unbalance(iL1,iL2,iL3);
+    const iAvg=iL1&&iL2&&iL3?(iL1+iL2+iL3)/3:null;
+    const tdhReal=pdisc!=null&&psucc!=null?pdisc-psucc:null;
+    const tdhNom=pNom;
+ 
+    gauges=[
+      {id:'g_psucc',val:psucc,min:-1,max:3,label:'Presión Succión',unit:'bar',wL:0.1,wH:null,dL:0,dH:null},
+      {id:'g_pdisc',val:pdisc,min:0,max:16,label:'Presión Descarga',unit:'bar',wL:1,wH:tdhNom?tdhNom*1.1:null,dL:0.5,dH:tdhNom?tdhNom*1.15:null},
+      {id:'g_tcoj',val:tcoj,min:20,max:110,label:'T° Cojinetes',unit:'°C',wL:null,wH:70,dL:null,dH:90},
+      {id:'g_tmotor',val:tmotor,min:20,max:120,label:'T° Motor',unit:'°C',wL:null,wH:80,dL:null,dH:100},
+      {id:'g_vUnbal',val:vUnbal,min:0,max:10,label:'Desbalance V',unit:'%',wL:null,wH:2,dL:null,dH:5},
+      {id:'g_fp',val:fp,min:0.5,max:1,label:'Factor Potencia',unit:'',wL:0.85,wH:null,dL:0.75,dH:null},
+    ];
+ 
+    // Voltage
+    if(vDev!=null&&vDev>5){score-=10;cards.push(makeFC(vDev>10?'fail':'warn','ELÉCTRICO',`Voltaje ${vDev>10?'Fuera de Rango':'Desviado'}`,`V prom: ${fmt1(vAvg)}V | Nom: ${vNom}V | Desv: ${vDev.toFixed(1)}%`,`Voltaje del motor de bomba fuera de rango. ${vDev>10?'Riesgo de daño inminente al bobinado.':'Reducción en eficiencia y vida útil.'}`,['Revisar suministro eléctrico','Verificar transformador']));}
+ 
+    // Current unbalance
+    if(iUnbal!=null){
+      if(iUnbal>10){score-=12;cards.push(makeFC('fail','ELÉCTRICO','Desbalance Corriente Crítico',`Desbalance: ${iUnbal.toFixed(1)}% | I_L1:${fmt1(iL1)}A I_L2:${fmt1(iL2)}A I_L3:${fmt1(iL3)}A`,'Desbalance >10% NEMA MG-1 en motor de bomba. Sobrecalentamiento y desgaste prematuro.',['Verificar bornes motor','Medir resistencia de bobinas','Revisar fusibles','Revisar contactor']));}
+      else if(iUnbal>5){score-=7;cards.push(makeFC('warn','ELÉCTRICO','Desbalance de Corriente',`Desbalance: ${iUnbal.toFixed(1)}%`,'Desbalance entre 5-10%. Monitorear temperatura del motor.',['Verificar conexiones','Revisar alimentación']));}
+    }
+ 
+    // Overload
+    if(iAvg!=null&&iNom!=null&&iAvg>iNom*1.1){score-=10;cards.push(makeFC('fail','ELÉCTRICO','Sobrecorriente en Motor de Bomba',`I prom: ${fmt1(iAvg)}A | FLA: ${iNom.toFixed(1)}A | Exceso: ${((iAvg/iNom-1)*100).toFixed(1)}%`,'Motor sobrecargado. Puede disparar guardamotor. Posible cavitación, obstrucción o densidad de fluido anormal.',['Verificar presión de succión','Revisar filtros','Verificar densidad del fluido','Revisar válvulas']));}
+ 
+    // Motor temp
+    if(tmotor!=null){
+      if(tmotor>100){score-=10;cards.push(makeFC('fail','MECÁNICO','T° Motor Crítica',`T° motor: ${tmotor.toFixed(1)}°C | Límite clase F: 100°C`,'Motor sobretemperaturándose. Riesgo de quemar el bobinado.',['Reducir carga','Verificar ventilación','Revisar desbalance de corriente','Verificar obstrucción']));}
+      else if(tmotor>80){score-=5;cards.push(makeFC('warn','MECÁNICO','T° Motor Elevada',`T° motor: ${tmotor.toFixed(1)}°C | Alerta: 80°C`,'Motor caliente. Verificar causa.',['Revisar ventilación del motor','Verificar desbalance']));}
+    }
+ 
+    // Bearing temp
+    if(tcoj!=null){
+      if(tcoj>90){score-=15;cards.push(makeFC('crit','MECÁNICO','T° Cojinetes Crítica — Falla Inminente',`T° cojinetes: ${tcoj.toFixed(1)}°C | Falla: >90°C`,'Cojinetes a punto de fallar. Riesgo de agarrotamiento y daño catastrófico al eje.',['PROGRAMAR PARADA URGENTE','Reemplazar cojinetes','Verificar lubricación','Revisar desalineación']));}
+      else if(tcoj>70){score-=8;cards.push(makeFC('warn','MECÁNICO','T° Cojinetes Elevada',`T° cojinetes: ${tcoj.toFixed(1)}°C | Alerta: >70°C`,'Temperatura elevada en cojinetes. Lubricación insuficiente o carga excesiva.',['Lubricar cojinetes','Verificar alineación','Revisar vibración']));}
+    }
+ 
+    // Hydraulics
+    if(psucc!=null&&psucc<0.1){score-=12;cards.push(makeFC('fail','HIDRÁULICO','Presión de Succión Muy Baja — Riesgo Cavitación',`P succión: ${psucc.toFixed(2)} bar`,'Presión de succión muy baja. Cavitación probable. La cavitación destruye el impulsor y carcasa.',['Verificar nivel en tanque','Revisar filtro de succión','Verificar altura de succión','Revisar válvula de succión']));}
+ 
+    if(tdhReal!=null&&tdhNom!=null){
+      const tdhDev=(tdhReal-tdhNom)/tdhNom*100;
+      if(tdhDev<-20){score-=8;cards.push(makeFC('warn','HIDRÁULICO','Presión Diferencial Baja — Posible Desgaste Impulsor',`TDH real: ${tdhReal.toFixed(2)} bar | TDH nominal: ${tdhNom.toFixed(2)} bar | Desv: ${tdhDev.toFixed(1)}%`,'Presión desarrollada <80% de diseño. Impulsor desgastado, recirculación interna o deficiencia en succión.',['Inspeccionar impulsor','Revisar clearance impulsor-carcasa','Verificar recirculación interna']));}
+    }
+ 
+    // Seal
+    if(sello==='fuga'){score-=10;cards.push(makeFC('fail','MECÁNICO','Fuga en Sello Mecánico',`Estado: fuga activa`,'Fuga activa en sello mecánico. Puede escalar a pérdida total del fluido y daño en rodamientos.',['Planificar parada para reemplazo del sello','Monitorear nivel del sistema','Verificar si el líquido llega a motor']));}
+    else if(sello==='roto'){score-=20;cards.push(makeFC('crit','MECÁNICO','Sello Mecánico Roto',`Estado: roto`,'Sello mecánico completamente fallado. Riesgo de daño al motor por contaminación con el fluido bombeado.',['PARAR BOMBA INMEDIATAMENTE','Reemplazar sello mecánico','Inspeccionar rodamientos']));}
+ 
+    // Noise
+    if(ruido==='cavit'){score-=12;cards.push(makeFC('fail','HIDRÁULICO','Cavitación Detectada',`Ruido: crepitación (típico de cavitación)`,'Cavitación activa. Destruye el impulsor, carcasa y rodamientos. Reduce vida útil drásticamente.',['Aumentar presión de succión','Revisar filtro de succión','Abrir válvula de succión completamente','Bajar velocidad si tiene VFD']));}
+    else if(ruido==='vibra'){score-=8;cards.push(makeFC('warn','MECÁNICO','Vibración Excesiva',`Ruido: vibración excesiva`,'Vibración puede indicar desalineación, desequilibrio del impulsor, rodamientos desgastados o cavitación.',['Verificar alineación','Revisar rodamientos','Verificar balance del impulsor']));}
+    else if(ruido==='chirr'){score-=10;cards.push(makeFC('fail','MECÁNICO','Chirrido — Rodamientos en Desgaste',`Ruido: chirrido típico de rodamientos`,'Rodamientos próximos a fallar. Planificar reemplazo preventivo.',['Programar reemplazo de rodamientos','Verificar lubricación','Revisar alineación']));}
+ 
+    // Alignment
+    if(acople==='desalin'){score-=8;cards.push(makeFC('warn','MECÁNICO','Posible Desalineación',`Estado acoplamiento: desalineación sospechosa`,'Desalineación causa vibración excesiva, desgaste prematuro de rodamientos y sellos, y posible rotura del eje.',['Alinear motor-bomba con comparador','Verificar nivelación de la bancada']));}
+ 
+    kpis=[
+      {label:'Presión Diferencial',val:tdhReal!=null?tdhReal.toFixed(2)+' bar':'N/D',ref:tdhNom?'Diseño: '+tdhNom+'bar':'—',cl:tdhReal&&tdhNom?(tdhReal>=tdhNom*0.9?'g':tdhReal>=tdhNom*0.75?'a':'r'):'c',badge:'Hidráulico'},
+      {label:'T° Cojinetes',val:tcoj!=null?tcoj.toFixed(1)+' °C':'N/D',ref:'Alerta >70°C / Falla >90°C',cl:tcoj!=null&&tcoj<60?'g':tcoj!=null&&tcoj<80?'a':'r',badge:'Mecánico'},
+      {label:'T° Motor',val:tmotor!=null?tmotor.toFixed(1)+' °C':'N/D',ref:'Máx: 80-100°C clase F',cl:tmotor!=null&&tmotor<75?'g':tmotor!=null&&tmotor<90?'a':'r',badge:'Motor'},
+      {label:'P Succión',val:psucc!=null?psucc.toFixed(2)+' bar':'N/D',ref:'> 0.5 bar para evitar cavit.',cl:psucc!=null&&psucc>0.5?'g':psucc!=null&&psucc>0.1?'a':'r',badge:'Hidráulico'},
+      {label:'Desbalance V',val:vUnbal!=null?vUnbal.toFixed(2)+'%':'N/D',ref:'< 2% NEMA MG-1',cl:vUnbal!=null&&vUnbal<2?'g':vUnbal!=null&&vUnbal>5?'r':'a',badge:'Eléctrico'},
+      {label:'I Promedio',val:iAvg!=null?iAvg.toFixed(1)+' A':'N/D',ref:iNom?'FLA: '+iNom+'A':'N/D',cl:iAvg&&iNom?(iAvg<=iNom*1.05?'g':iAvg<=iNom*1.1?'a':'r'):'c',badge:'Motor'},
+    ];
+  }
+ 
+  /* ── Score → Verdict ─────────────────────────────────────────── */
+  score=Math.max(0,Math.min(100,score));
+  const critFaults=cards.filter(c=>c.includes('fc-c')).length;
+  const failFaults=cards.filter(c=>c.includes('fc-r')).length;
+ 
+  let vClass,vIcon,vTitle,vSub,vBadge;
+  if(score>=80&&critFaults===0&&failFaults===0){
+    vClass='v-op';vIcon='✅';vTitle='EQUIPO OPERANDO NORMALMENTE';
+    vSub='Los parámetros medidos están dentro de los rangos operativos normales. Mantener programa de mantenimiento preventivo.';
+    vBadge='OPERACIÓN NORMAL';
+  } else if(score>=60||critFaults===0){
+    vClass='v-warn';vIcon='⚠️';vTitle='OPERACIÓN CON ALERTAS — REQUIERE ATENCIÓN';
+    vSub=`Se detectaron ${cards.filter(c=>!c.includes('fc-g')).length} condiciones anormales. Programar inspección y correcciones en los próximos días.`;
+    vBadge='ALERTA — REVISAR';
+  } else if(score>=40||critFaults<=1){
+    vClass='v-fail';vIcon='🔴';vTitle='FALLAS DETECTADAS — INTERVENCIÓN REQUERIDA';
+    vSub=`Se detectaron condiciones de falla que afectan la operación y eficiencia. Programar intervención técnica urgente.`;
+    vBadge='FALLA — INTERVENIR';
+  } else {
+    vClass='v-crit';vIcon='🚨';vTitle='FALLAS CRÍTICAS — PARADA INMEDIATA RECOMENDADA';
+    vSub=`MÚLTIPLES FALLAS CRÍTICAS DETECTADAS. Riesgo de daño catastrófico al equipo. Evaluar parada inmediata para diagnóstico profundo.`;
+    vBadge='CRÍTICO — PARAR';
+  }
+ 
+  // ── RENDER ─────────────────────────────────────────────────────
+  const banner=document.getElementById('verdictBanner');
+  banner.className='verdict '+vClass;
+  document.getElementById('vIcon').textContent=vIcon;
+  document.getElementById('vTitle').textContent=vTitle;
+  document.getElementById('vSub').textContent=vSub;
+  document.getElementById('vBadge').textContent=vBadge;
+  document.getElementById('vScore').textContent=score+'/100';
+ 
+  // Gauges
+  const gaugeRow=document.getElementById('gaugeRow');
+  gaugeRow.innerHTML=gauges.map(g=>`
+    <div class="gauge-card">
+      <div class="gc-label">${g.label}</div>
+      <canvas class="gauge" id="${g.id}" width="180" height="110"></canvas>
+      <div class="gc-val">${g.val!=null?g.val.toFixed(g.val<10?1:0)+' '+g.unit:'N/D'}</div>
+    </div>`).join('');
+  setTimeout(()=>{ gauges.forEach(g=>drawGauge(g.id,g.val,g.min,g.max,g.label,g.unit,g.wL,g.wH,g.dL,g.dH)); },50);
+ 
+  // KPIs
+  document.getElementById('kpiStrip').innerHTML=kpis.map(k=>`
+    <div class="kpi ${k.cl}">
+      <span class="kpi-badge">${k.badge}</span>
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-val">${k.val}</div>
+      <div class="kpi-ref">${k.ref}</div>
+      <div class="kpi-bar"><div class="kpi-fill" style="width:${k.cl==='g'?85:k.cl==='a'?55:30}%"></div></div>
+    </div>`).join('');
+ 
+  // Fault cards
+  if(cards.length===0) cards=['<div style="padding:1.5rem;font-family:Roboto Mono,monospace;font-size:.65rem;color:var(--muted);text-align:center;">Sin datos suficientes para diagnóstico completo. Ingresa más mediciones.</div>'];
+  document.getElementById('faultGrid').innerHTML=cards.join('');
+ 
+  // Action plan
+  const actions=[];
+  if(critFaults>0) actions.push({cl:'r',icon:'🚨',t:`<b>INMEDIATO (< 24h):</b> ${critFaults} condición(es) crítica(s) requieren acción inmediata. Evaluar parada del equipo para inspección.`});
+  const urgFaults=cards.filter(c=>c.includes('fc-r')).length;
+  if(urgFaults>0) actions.push({cl:'r',icon:'🔴',t:`<b>URGENTE (1-7 días):</b> ${urgFaults} falla(s) activa(s) detectadas. Programar intervención de mantenimiento correctivo.`});
+  const warnFaults=cards.filter(c=>c.includes('fc-a')).length;
+  if(warnFaults>0) actions.push({cl:'a',icon:'⚠️',t:`<b>PRÓXIMA OPORTUNIDAD (7-30 días):</b> ${warnFaults} alerta(s) que requieren atención en el próximo mantenimiento programado.`});
+  if(score>=80) actions.push({cl:'g',icon:'✅',t:'<b>MANTENIMIENTO PREVENTIVO:</b> Equipo en buen estado. Mantener frecuencia de inspección según programa de mantenimiento preventivo establecido.'});
+  actions.push({cl:'c',icon:'📋',t:'<b>DOCUMENTACIÓN:</b> Registrar todas las mediciones tomadas en el sistema de órdenes de trabajo. Estas mediciones son la línea base para comparar en próximas inspecciones ISO 50001.'});
+  document.getElementById('diagList').innerHTML=actions.map(a=>`<div class="diag-item di-${a.cl}"><span class="di-icon">${a.icon}</span><div class="di-text">${a.t}</div></div>`).join('');
+ 
+  document.getElementById('ts').textContent=`Diagnóstico: ${new Date().toLocaleString('es-CO')} | FieldDiag v1.0 | ${currentEquip.toUpperCase()} | Score: ${score}/100`;
+ 
+  const res=document.getElementById('results');
+  res.classList.add('vis');
+  setTimeout(()=>res.scrollIntoView({behavior:'smooth',block:'start'}),100);
+}
+ 
+/* ═════════════════════════════════════════════════════════════
+   SUPERHEAT CALCULATION (Approximate T_sat from pressure)
+═════════════════════════════════════════════════════════════ */
+function calcSH(ref,pGauge,tSuction){
+  // P_abs = P_gauge + 101.325 kPa
+  const pAbs=pGauge+101.325;
+  // Simplified Antoine-like T_sat from P for common refrigerants
+  const tSat=approxTsat(ref,pAbs);
+  if(tSat===null)return null;
+  return tSuction-tSat;
+}
+function approxTsat(ref,pAbs){
+  // Coefficients for T_sat(°C) = A + B*ln(P_abs/100) approximation
+  const coeffs={
+    'R404A':{A:-46.6,B:20.5},'R507A':{A:-46.7,B:20.4},'R22':{A:-40.8,B:24.8},
+    'R448A':{A:-45.8,B:20.6},'R134a':{A:-26.4,B:22.6},'R410A':{A:-51.4,B:18.2},
+    'R407C':{A:-43.6,B:22.0},'R32':{A:-51.7,B:17.8},'R452B':{A:-51.1,B:18.5},
+    'R290':{A:-42.1,B:23.5},'R744':{A:-78.5,B:15.2}
+  };
+  const c=coeffs[ref];
+  if(!c)return null;
+  if(pAbs<=0)return null;
+  return c.A+c.B*Math.log(pAbs/100);
+}
+ 
+/* INIT */
+renderForm('rack');
+</script>
+</body>
+</html>
+ 
